@@ -1,0 +1,110 @@
+{
+    "project": "Rain Tomorrow Prediction - Australia",
+    "model": "XGBoost",
+    "decision_threshold": 0.23,
+    "best_iteration": 599,
+    "best_validation_pr_auc": 0.5811755324953396,
+    "model_parameters": {
+        "n_estimators": 1000,
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "min_child_weight": 3,
+        "subsample": 0.8,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 1.0,
+        "reg_alpha": 0,
+        "scale_pos_weight": 1
+    },
+    "numeric_features": [
+        "MinTemp",
+        "Rainfall",
+        "Evaporation",
+        "Humidity9am",
+        "Pressure9am",
+        "Cloud9am",
+        "WindSpeed9am",
+        "Temp9am",
+        "MaxTemp_D_minus_1",
+        "Sunshine_D_minus_1",
+        "WindGustSpeed_D_minus_1",
+        "Temp3pm_D_minus_1",
+        "Humidity3pm_D_minus_1",
+        "Pressure3pm_D_minus_1",
+        "Cloud3pm_D_minus_1",
+        "WindSpeed3pm_D_minus_1",
+        "Cloud9am_SkyObscured",
+        "Cloud3pm_D_minus_1_SkyObscured"
+    ],
+    "categorical_features": [
+        "Location",
+        "WindDir9am",
+        "WindGustDir_D_minus_1",
+        "WindDir3pm_D_minus_1"
+    ],
+    "candidate_features": [
+        "MinTemp",
+        "Rainfall",
+        "Evaporation",
+        "Humidity9am",
+        "Pressure9am",
+        "Cloud9am",
+        "WindSpeed9am",
+        "Temp9am",
+        "MaxTemp_D_minus_1",
+        "Sunshine_D_minus_1",
+        "WindGustSpeed_D_minus_1",
+        "Temp3pm_D_minus_1",
+        "Humidity3pm_D_minus_1",
+        "Pressure3pm_D_minus_1",
+        "Cloud3pm_D_minus_1",
+        "WindSpeed3pm_D_minus_1",
+        "Cloud9am_SkyObscured",
+        "Cloud3pm_D_minus_1_SkyObscured",
+        "Location",
+        "WindDir9am",
+        "WindGustDir_D_minus_1",
+        "WindDir3pm_D_minus_1"
+    ],
+    "cloud_code_9_policy": "Sky obscured indicator retained; original cloud value treated as missing.",
+    "target_mapping": {
+        "No": 0,
+        "Yes": 1
+    },
+    "temporal_split": {
+        "train_end_before_purge": "2014-08-29",
+        "validation_end_before_purge": "2016-01-26",
+        "test_start": "2016-01-27",
+        "purged_dates": [
+            "2014-08-29",
+            "2016-01-26"
+        ]
+    },
+    "dataset_sizes": {
+        "train": 93029,
+        "validation": 24311,
+        "test": 24759,
+        "purged": 94
+    },
+    "train_metrics": {
+        "accuracy": 0.8043405819690634,
+        "precision": 0.5464104534973098,
+        "recall": 0.8374723151595118,
+        "f1": 0.6613329364045697,
+        "roc_auc": 0.902764423445426,
+        "pr_auc": 0.7677299058965644
+    },
+    "validation_metrics": {
+        "accuracy": 0.7765620501007774,
+        "precision": 0.4675824175824176,
+        "recall": 0.6862903225806452,
+        "f1": 0.5562091503267974,
+        "roc_auc": 0.8284670782621887,
+        "pr_auc": 0.5812378631101831
+    },
+    "versions": {
+        "pandas": "3.1.2",
+        "numpy": "2.5.5",
+        "scikit_learn": "1.10.0",
+        "xgboost": "3.5.0"
+    }
+}
