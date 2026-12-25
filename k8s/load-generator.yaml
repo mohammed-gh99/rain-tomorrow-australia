@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rain-tomorrow-load-generator
+spec:
+  restartPolicy: Never
+
+  containers:
+    - name: load-generator
+      image: rain-tomorrow-australia:api
+      imagePullPolicy: Never
+
+      command:
+        - python
+        - /work/load_test.py
+
+      args:
+        - "--url"
+        - "http://rain-tomorrow-service:8000/predict"
+        - "--payload"
+        - "/work/sample_request.json"
+        - "--concurrency"
+        - "16"
+        - "--duration"
+        - "60"
+
+      volumeMounts:
+        - name: test-files
+          mountPath: /work
+          readOnly: true
+
+  volumes:
+    - name: test-files
+      configMap:
+        name: rain-tomorrow-load-test

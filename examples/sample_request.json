@@ -1,0 +1,22 @@
+{
+  "MinTemp": 12.3,
+  "Rainfall": 0.0,
+  "Evaporation": 4.0,
+  "Humidity9am": 75.0,
+  "Pressure9am": 1015.0,
+  "Cloud9am": 6.0,
+  "WindSpeed9am": 13.0,
+  "Temp9am": 17.5,
+  "MaxTemp_D_minus_1": 25.0,
+  "Sunshine_D_minus_1": 7.5,
+  "WindGustSpeed_D_minus_1": 35.0,
+  "Temp3pm_D_minus_1": 23.0,
+  "Humidity3pm_D_minus_1": 50.0,
+  "Pressure3pm_D_minus_1": 1012.0,
+  "Cloud3pm_D_minus_1": 5.0,
+  "WindSpeed3pm_D_minus_1": 20.0,
+  "Location": "Adelaide",
+  "WindDir9am": "NE",
+  "WindGustDir_D_minus_1": "NNW",
+  "WindDir3pm_D_minus_1": "W"
+}
