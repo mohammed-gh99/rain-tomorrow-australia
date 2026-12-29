@@ -1,0 +1,26 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/home/appuser
+
+RUN python -m pip install \
+    --no-cache-dir \
+    --disable-pip-version-check \
+    httpx==0.29.0
+
+RUN groupadd --gid 10001 appuser && \
+    useradd \
+        --uid 10001 \
+        --gid appuser \
+        --create-home \
+        --home-dir /home/appuser \
+        --shell /usr/sbin/nologin \
+        --no-log-init \
+        appuser
+
+WORKDIR /work
+
+USER 10001:10001
+
+CMD ["python", "/work/load_test.py"]

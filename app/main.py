@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import joblib
@@ -6,10 +7,12 @@ import onnxruntime as ort
 import pandas as pd
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from predict import prepare_features, sparse_to_dense_nan
 
+
+logger = logging.getLogger(__name__)
 
 # ==========================================
 # Project paths
@@ -20,6 +23,84 @@ MODEL_DIR = PROJECT_DIR / "models"
 
 BUNDLE_PATH = MODEL_DIR / "model.bin"
 ONNX_PATH = MODEL_DIR / "model.onnx"
+
+
+# ==========================================
+# Supported categorical values
+# ==========================================
+
+AUSTRALIAN_LOCATIONS = frozenset({
+    "Adelaide",
+    "Albany",
+    "Albury",
+    "AliceSprings",
+    "BadgerysCreek",
+    "Ballarat",
+    "Bendigo",
+    "Brisbane",
+    "Cairns",
+    "Canberra",
+    "Cobar",
+    "CoffsHarbour",
+    "Dartmoor",
+    "Darwin",
+    "GoldCoast",
+    "Hobart",
+    "Katherine",
+    "Launceston",
+    "Melbourne",
+    "MelbourneAirport",
+    "Mildura",
+    "Moree",
+    "MountGambier",
+    "MountGinini",
+    "Newcastle",
+    "Nhil",
+    "NorahHead",
+    "NorfolkIsland",
+    "Nuriootpa",
+    "PearceRAAF",
+    "Penrith",
+    "Perth",
+    "PerthAirport",
+    "Portland",
+    "Richmond",
+    "Sale",
+    "SalmonGums",
+    "Sydney",
+    "SydneyAirport",
+    "Townsville",
+    "Tuggeranong",
+    "Uluru",
+    "WaggaWagga",
+    "Walpole",
+    "Watsonia",
+    "Williamtown",
+    "Witchcliffe",
+    "Wollongong",
+    "Woomera",
+})
+
+WIND_DIRECTIONS = frozenset({
+    "N",
+    "NNE",
+    "NE",
+    "ENE",
+    "E",
+    "ESE",
+    "SE",
+    "SSE",
+    "S",
+    "SSW",
+    "SW",
+    "WSW",
+    "W",
+    "WNW",
+    "NW",
+    "NNW",
+})
+
+MIN_AVAILABLE_FIELDS = 9
 
 
 # ==========================================
@@ -43,7 +124,7 @@ threshold = float(bundle["threshold"])
 
 session = ort.InferenceSession(
     str(ONNX_PATH),
-    providers=["CPUExecutionProvider"]
+    providers=["CPUExecutionProvider"],
 )
 
 input_name = session.get_inputs()[0].name
@@ -85,88 +166,199 @@ class WeatherFeatures(BaseModel):
     # Measurements available on day D
 
     MinTemp: float | None = Field(
-        description="Minimum temperature on day D."
+        default=None,
+        ge=-20,
+        le=60,
+        allow_inf_nan=False,
+        description="Minimum temperature on day D in degrees Celsius.",
     )
 
     Rainfall: float | None = Field(
-        description="Rainfall measured up to the observation time on day D."
+        default=None,
+        ge=0,
+        le=500,
+        allow_inf_nan=False,
+        description="Rainfall measured up to the observation time on day D, in mm.",
     )
 
     Evaporation: float | None = Field(
-        description="Evaporation measurement on day D."
+        default=None,
+        ge=0,
+        le=100,
+        allow_inf_nan=False,
+        description="Evaporation measurement on day D, in mm.",
     )
 
     Humidity9am: float | None = Field(
-        description="Humidity at 9 AM on day D."
+        default=None,
+        ge=0,
+        le=100,
+        allow_inf_nan=False,
+        description="Relative humidity at 9 AM on day D, as a percentage.",
     )
 
     Pressure9am: float | None = Field(
-        description="Atmospheric pressure at 9 AM on day D."
+        default=None,
+        ge=850,
+        le=1100,
+        allow_inf_nan=False,
+        description="Atmospheric pressure at 9 AM on day D, in hPa.",
     )
 
     Cloud9am: float | None = Field(
-        description="Cloud observation at 9 AM on day D. Value 9 means sky obscured."
+        default=None,
+        ge=0,
+        le=9,
+        allow_inf_nan=False,
+        description=(
+            "Cloud observation at 9 AM on day D. "
+            "Value 9 means sky obscured."
+        ),
     )
 
     WindSpeed9am: float | None = Field(
-        description="Wind speed at 9 AM on day D."
+        default=None,
+        ge=0,
+        le=250,
+        allow_inf_nan=False,
+        description="Wind speed at 9 AM on day D, in km/h.",
     )
 
     Temp9am: float | None = Field(
-        description="Temperature at 9 AM on day D."
+        default=None,
+        ge=-20,
+        le=60,
+        allow_inf_nan=False,
+        description="Temperature at 9 AM on day D, in degrees Celsius.",
     )
 
     # Measurements carried from day D-1
 
     MaxTemp_D_minus_1: float | None = Field(
-        description="Maximum temperature from the previous day."
+        default=None,
+        ge=-20,
+        le=60,
+        allow_inf_nan=False,
+        description="Maximum temperature from the previous day, in degrees Celsius.",
     )
 
     Sunshine_D_minus_1: float | None = Field(
-        description="Sunshine measurement from the previous day."
+        default=None,
+        ge=0,
+        le=24,
+        allow_inf_nan=False,
+        description="Sunshine duration from the previous day, in hours.",
     )
 
     WindGustSpeed_D_minus_1: float | None = Field(
-        description="Maximum wind gust speed from the previous day."
+        default=None,
+        ge=0,
+        le=250,
+        allow_inf_nan=False,
+        description="Maximum wind gust speed from the previous day, in km/h.",
     )
 
     Temp3pm_D_minus_1: float | None = Field(
-        description="Temperature at 3 PM on the previous day."
+        default=None,
+        ge=-20,
+        le=60,
+        allow_inf_nan=False,
+        description="Temperature at 3 PM on the previous day, in degrees Celsius.",
     )
 
     Humidity3pm_D_minus_1: float | None = Field(
-        description="Humidity at 3 PM on the previous day."
+        default=None,
+        ge=0,
+        le=100,
+        allow_inf_nan=False,
+        description="Relative humidity at 3 PM on the previous day, as a percentage.",
     )
 
     Pressure3pm_D_minus_1: float | None = Field(
-        description="Atmospheric pressure at 3 PM on the previous day."
+        default=None,
+        ge=850,
+        le=1100,
+        allow_inf_nan=False,
+        description="Atmospheric pressure at 3 PM on the previous day, in hPa.",
     )
 
     Cloud3pm_D_minus_1: float | None = Field(
-        description="Cloud observation at 3 PM on the previous day. Value 9 means sky obscured."
+        default=None,
+        ge=0,
+        le=9,
+        allow_inf_nan=False,
+        description=(
+            "Cloud observation at 3 PM on the previous day. "
+            "Value 9 means sky obscured."
+        ),
     )
 
     WindSpeed3pm_D_minus_1: float | None = Field(
-        description="Wind speed at 3 PM on the previous day."
+        default=None,
+        ge=0,
+        le=250,
+        allow_inf_nan=False,
+        description="Wind speed at 3 PM on the previous day, in km/h.",
     )
 
     # Categorical features
 
     Location: str | None = Field(
-        description="Weather station location."
+        default=None,
+        description="Australian weather station location.",
     )
 
     WindDir9am: str | None = Field(
-        description="Wind direction at 9 AM on day D."
+        default=None,
+        description="Wind direction at 9 AM on day D.",
     )
 
     WindGustDir_D_minus_1: str | None = Field(
-        description="Wind gust direction on the previous day."
+        default=None,
+        description="Wind gust direction on the previous day.",
     )
 
     WindDir3pm_D_minus_1: str | None = Field(
-        description="Wind direction at 3 PM on the previous day."
+        default=None,
+        description="Wind direction at 3 PM on the previous day.",
     )
+
+    @field_validator("Location")
+    @classmethod
+    def validate_location(cls, value: str | None) -> str | None:
+        if value is not None and value not in AUSTRALIAN_LOCATIONS:
+            raise ValueError(
+                "Location must be one of the supported Australian weather stations."
+            )
+        return value
+
+    @field_validator(
+        "WindDir9am",
+        "WindGustDir_D_minus_1",
+        "WindDir3pm_D_minus_1",
+    )
+    @classmethod
+    def validate_wind_direction(cls, value: str | None) -> str | None:
+        if value is not None and value not in WIND_DIRECTIONS:
+            raise ValueError(
+                "Wind direction must be one of the supported compass directions."
+            )
+        return value
+
+    @model_validator(mode="after")
+    def validate_minimum_available_fields(self):
+        available_fields = sum(
+            value is not None
+            for value in self.model_dump().values()
+        )
+
+        if available_fields < MIN_AVAILABLE_FIELDS:
+            raise ValueError(
+                f"At least {MIN_AVAILABLE_FIELDS} of the 20 input fields "
+                "must contain non-null values."
+            )
+
+        return self
 
 
 class PredictionResponse(BaseModel):
@@ -183,7 +375,6 @@ class PredictionResponse(BaseModel):
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
         "model": "XGBoost",
@@ -198,10 +389,9 @@ def health_check():
 
 @app.post(
     "/predict",
-    response_model=PredictionResponse
+    response_model=PredictionResponse,
 )
 def predict(weather: WeatherFeatures):
-
     try:
         # Convert request to DataFrame.
         input_df = pd.DataFrame([
@@ -211,7 +401,7 @@ def predict(weather: WeatherFeatures):
         # Apply the exact feature preparation logic.
         X = prepare_features(
             input_df,
-            bundle
+            bundle,
         )
 
         # Apply fitted preprocessing.
@@ -227,12 +417,10 @@ def predict(weather: WeatherFeatures):
             [probability_output_name],
             {
                 input_name: X_dense
-            }
+            },
         )
 
-        probabilities = np.asarray(
-            outputs[0]
-        )
+        probabilities = np.asarray(outputs[0])
 
         rain_probability = float(
             probabilities[0, 1]
@@ -252,9 +440,10 @@ def predict(weather: WeatherFeatures):
             backend="ONNX Runtime",
         )
 
-    except Exception as exc:
+    except Exception:
+        logger.exception("Rain prediction failed.")
 
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction failed: {str(exc)}"
-        ) from exc
+            detail="Prediction failed due to an internal server error.",
+        ) from None

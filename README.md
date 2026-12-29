@@ -1,363 +1,243 @@
-<div align="center">
+# Rain Tomorrow Australia — ML Prediction API
 
-# Rain Tomorrow Prediction — Australia
+[![Python 3.13](https://img.shields.io/badge/Python-3.13+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![XGBoost](https://img.shields.io/badge/Model-XGBoost-EC6B23)](https://xgboost.readthedocs.io/)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![ONNX Runtime](https://img.shields.io/badge/Inference-ONNX%20Runtime-005CED)](https://onnxruntime.ai/)
+[![Docker](https://img.shields.io/badge/Container-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5?logo=kubernetes&logoColor=white)](https://kubernetes.io/)
+[![AWS](https://img.shields.io/badge/Cloud-AWS-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
 
-### End-to-End Machine Learning | ML Zoomcamp 2026 — Capstone 2
+A time-aware machine-learning project that predicts whether measurable rain is expected during the next 24-hour period for supported Australian weather stations. The project includes a chronological modelling workflow, a fitted XGBoost model, ONNX inference, a validated FastAPI service, Docker packaging, Kubernetes autoscaling, and an AWS ECS Express deployment.
 
-[![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![XGBoost](https://img.shields.io/badge/Model-XGBoost-orange)](https://xgboost.readthedocs.io/)
-[![ONNX](https://img.shields.io/badge/Inference-ONNX_Runtime-purple)](https://onnxruntime.ai/)
-[![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Docker](https://img.shields.io/badge/Container-Docker-2496ED?logo=docker)](https://www.docker.com/)
-[![Kubernetes](https://img.shields.io/badge/Orchestration-Kubernetes-326CE5?logo=kubernetes)](https://kubernetes.io/)
-[![AWS](https://img.shields.io/badge/Cloud-AWS-232F3E?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
-[![ECS](https://img.shields.io/badge/Deployment-ECS_Express-FF9900?logo=amazonecs&logoColor=white)](https://aws.amazon.com/ecs/)
-
-**A complete machine learning workflow for predicting whether it will rain tomorrow using Australian weather observations.**
-
-</div>
+> **Prediction framing:** the API is designed around a 9:00 AM observation time. It predicts whether rainfall will exceed **1 mm during the following 24 hours**. The API receives already-engineered weather features; it does not accept a raw WeatherAUS row and build previous-day features itself.
 
 ---
 
-## Table of Contents
+## Contents
 
-<details open>
-<summary><strong>Browse the project documentation</strong></summary>
-
-1. [Project Overview](#1-project-overview)
-2. [Architecture](#2-architecture)
-3. [Dataset](#3-dataset)
-4. [Exploratory Data Analysis](#4-exploratory-data-analysis)
-5. [Temporal Data Preparation](#5-temporal-data-preparation)
-6. [Feature Engineering](#6-feature-engineering)
-7. [Preprocessing](#7-preprocessing)
-8. [Model Development](#8-model-development)
-9. [Model Evaluation](#9-model-evaluation)
-10. [Model Export and ONNX](#10-model-export-and-onnx)
-11. [Prediction Pipeline](#11-prediction-pipeline)
-12. [FastAPI Service](#12-fastapi-service)
-13. [Docker Deployment](#13-docker-deployment)
-14. [Kubernetes Deployment](#14-kubernetes-deployment)
-15. [Horizontal Pod Autoscaling](#15-horizontal-pod-autoscaling)
-16. [Load Testing](#16-load-testing)
-17. [AWS Deployment](#17-aws-deployment)
-18. [Challenges and Solutions](#18-challenges-and-solutions)
-19. [Reproducing the Project](#19-reproducing-the-project)
-20. [Repository Structure](#20-repository-structure)
-21. [Limitations and Future Work](#21-limitations-and-future-work)
-22. [Technology Stack](#22-technology-stack)
-23. [References](#23-references)
-24. [ML Zoomcamp Capstone Alignment](#24-ml-zoomcamp-capstone-alignment)
-
-</details>
+- [At a glance](#at-a-glance)
+- [Project purpose and intended users](#project-purpose-and-intended-users)
+- [System architecture](#system-architecture)
+- [Dataset](#dataset)
+- [Target definition and prediction window](#target-definition-and-prediction-window)
+- [Temporal validation strategy](#temporal-validation-strategy)
+- [Feature engineering and preprocessing](#feature-engineering-and-preprocessing)
+- [Model and decision threshold](#model-and-decision-threshold)
+- [Evaluation results](#evaluation-results)
+- [Exploratory analysis and feature importance](#exploratory-analysis-and-feature-importance)
+- [Additional experiments and reproducibility notes](#additional-experiments-and-reproducibility-notes)
+- [API reference](#api-reference)
+- [Local setup](#local-setup)
+- [Run the API](#run-the-api)
+- [Tests and ONNX parity](#tests-and-onnx-parity)
+- [Docker](#docker)
+- [Kubernetes and autoscaling](#kubernetes-and-autoscaling)
+- [AWS deployment](#aws-deployment)
+- [Repository structure](#repository-structure)
+- [Evidence and screenshot checklist](#evidence-and-screenshot-checklist)
+- [Limitations](#limitations)
 
 ---
 
-# 1. Project Overview
+## At a glance
 
-Rain Tomorrow Prediction is an end-to-end machine learning project developed as **ML Zoomcamp 2026 — Capstone 2**.
-
-The objective is to predict whether it will rain the following day (`RainTomorrow`) using historical weather observations collected from Australian weather stations.
-
-This project covers the complete machine learning engineering workflow:
-
-- Exploratory data analysis and data quality assessment.
-- Chronological data splitting and temporal leakage prevention.
-- Location-aware lag feature engineering.
-- Missing-value handling and categorical preprocessing.
-- Model comparison, hyperparameter tuning, and threshold selection.
-- Evaluation on an unseen chronological Test partition.
-- Model serialization and ONNX conversion.
-- Batch prediction through a command-line interface.
-- REST API development using FastAPI.
-- Containerization using Docker.
-- Deployment and service discovery using Kubernetes.
-- Automatic scaling using Horizontal Pod Autoscaler (HPA) in a local Kubernetes cluster.
-- Container publishing to Amazon Elastic Container Registry (ECR).
-- Cloud deployment using Amazon ECS Express Mode with a public HTTPS endpoint.
-- AWS service monitoring, CPU target-tracking configuration, and cloud load testing.
-
-## Project Goals
-
-| Goal | Implementation |
+| Area | Implementation / verified result |
 |---|---|
-| Understand the weather data | EDA and statistical analysis |
-| Avoid temporal leakage | Chronological splitting and date-boundary purging |
-| Build predictive models | Scikit-learn and XGBoost |
-| Evaluate generalization | Independent chronological Test set |
-| Optimize inference | ONNX Runtime |
-| Expose predictions | FastAPI |
-| Package the service | Docker |
-| Orchestrate containers | Kubernetes with kind |
-| Scale locally with workload | Kubernetes Horizontal Pod Autoscaler |
-| Publish a container image | Amazon ECR |
-| Deploy a public cloud API | Amazon ECS Express Mode |
-| Observe the cloud service | Amazon CloudWatch |
+| Dataset | Australian weather observations (`WeatherAUS.csv`) |
+| Label | `RainTomorrow` — rain greater than 1 mm in the following period |
+| Prediction time | 9:00 AM observation; next 24 hours |
+| Model | XGBoost binary classifier |
+| Selected iteration | `best_iteration = 599` (600 trees) |
+| Validation PR-AUC | `0.5812` (XGBoost early-stopping score: `0.5811755`) |
+| Decision threshold | `0.23`, selected using Validation F1 |
+| Inference | ONNX Runtime on CPU |
+| API | FastAPI + Pydantic validation |
+| API input | 20 engineered fields; at least 9 must be non-null |
+| Automated tests | 21 passing tests in the verified test run |
+| Docker runtime user | `appuser`, UID/GID `10001` |
+| Local orchestration | Kind, Kubernetes v1.37.0 |
+| Kubernetes autoscaling | 2–4 API Pods, CPU target 50% |
+| AWS deployment | ECS Express, service revision 3, image tag `api-v2` |
+| AWS region | `eu-north-1` |
 
----
+## Project purpose and intended users
 
-# 2. Architecture
+Rain is a consequential operational event. A false alarm can lead to unnecessary rescheduling or preparation, while a missed-rain prediction can leave people, equipment, crops, or outdoor activities exposed. This project therefore evaluates more than raw accuracy and reports precision, recall, F1, ROC-AUC, and Average Precision (PR-AUC).
 
-The project follows a complete lifecycle, from historical weather observations to a deployed prediction service.
+Potential decision-support users include:
+
+- Outdoor event and activity planners deciding whether weather contingencies are needed.
+- Agricultural and field-operation teams planning work around likely rainfall.
+- Tourism, recreation, and facilities operators managing weather-sensitive activities.
+- Analysts exploring historical weather patterns across Australian stations.
+
+This is a machine-learning capstone and decision-support demonstration, not an official meteorological warning service. Predictions should not replace authoritative weather forecasts or emergency advice.
+
+### False alarms versus missed rain
+
+| Actual weather | Model predicts **No rain** | Model predicts **Rain** |
+|---|---|---|
+| No qualifying rain | True Negative — correct no-rain decision | False Positive — false alarm; precautions may be unnecessary |
+| Qualifying rain | False Negative — missed rain; users may be unprepared | True Positive — rain correctly identified |
+
+The deployed threshold is `0.23`, not the default `0.50`. It was selected by maximising F1 on the **Validation** split. F1 balances precision and recall; it does not encode a user-specific financial cost function. A lower threshold can identify more rainy cases but can also generate more false alarms.
+
+## System architecture
 
 ```mermaid
 flowchart TD
-    A[WeatherAUS Dataset] --> B[Data Validation and EDA]
-    B --> C[Temporal Feature Engineering]
-    C --> D[Chronological Splitting]
-    D --> E[Preprocessing Pipeline]
-    E --> F[Model Training and Comparison]
-    F --> G[Final XGBoost Model]
-    G --> H[Evaluation on Test]
-    H --> I[Model Export]
-    I --> J[ONNX and Preprocessing Artifacts]
-    J --> K[FastAPI Service]
-    K --> L[Docker Image]
-    L --> M[Kubernetes Deployment]
-    M --> N[Service and Replicas]
-    N --> O[Horizontal Pod Autoscaler]
-    O --> P[Local Load Testing]
+    A[WeatherAUS historical observations] --> B[Chronological sorting by station and date]
+    B --> C[Previous-day feature engineering]
+    C --> D[Train / Validation / Test split with purge dates]
+    D --> E[Preprocessing fitted on Train]
+    E --> F[XGBoost model]
+    F --> G[Model bundle and ONNX export]
+    G --> H[FastAPI request validation]
+    H --> I[Feature preparation and fitted preprocessing]
+    I --> J[ONNX Runtime inference]
+    J --> K[Rain probability]
+    K --> L{Probability >= 0.23?}
+    L -->|Yes| M[Predicted rain: Yes]
+    L -->|No| N[Predicted rain: No]
+    J --> O[Docker image / Kubernetes / AWS ECS]
 ```
 
-## AWS Deployment Architecture
+### Deployed inference path
 
 ```mermaid
 flowchart LR
-    A[Docker Image] --> B[Amazon ECR]
-    B --> C[Amazon ECS Express Mode]
-    C --> D[Application Load Balancer]
-    D --> E[Public HTTPS FastAPI]
-    C --> F[CloudWatch Logs and Metrics]
-    F --> G[Application Auto Scaling]
-```
-
-The project uses kind for the Kubernetes exercises and AWS ECS Express Mode for the cloud-hosted API. These are separate deployments of the same containerized application.
-
-## Inference Flow
-
-```mermaid
-flowchart TD
-    A[Client Request] --> B[FastAPI Endpoint]
-    B --> C[Pydantic Input Validation]
-    C --> D[Feature Preparation]
-    D --> E[Fitted Preprocessor]
+    A[Client JSON: 20 engineered fields] --> B[FastAPI + Pydantic]
+    B --> C[prepare_features]
+    C --> D[Fitted preprocessor]
+    D --> E[Sparse-to-dense conversion preserving NaN]
     E --> F[ONNX Runtime]
-    F --> G[Rain Probability]
-    G --> H[Decision Threshold]
-    H --> I[JSON Prediction Response]
+    F --> G[Probability and 0.23 threshold]
+    G --> H[JSON response]
 ```
 
-**Input contract:** the API accepts 20 engineered weather fields. These fields include measurements from the current day and selected measurements from the previous day. The API does not reconstruct previous-day measurements from a single raw WeatherAUS row.
+The API and command-line inference use the same trained feature contract. The ONNX model is the deployed prediction backend; the Joblib bundle supplies the fitted preprocessing pipeline, feature definitions, XGBoost reference model, and threshold.
 
----
+## Dataset
 
-# 3. Dataset
+The project uses the Australian weather observations dataset commonly distributed as **Rain in Australia / WeatherAUS**.
 
-The project uses the Australian weather dataset commonly known as **WeatherAUS** or the **Rattle Weather Dataset**.
+- Source: [Weather Dataset — Rain in Australia (Kaggle)](https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package)
+- Local file expected at: `data/raw/weatherAUS.csv`
+- Original dataset inspected during this project: **145,460 rows × 23 columns**.
+- The target contains **110,316 `No`** and **31,877 `Yes`** observations among labelled rows; observations with an unknown target are excluded from supervised modelling.
+- Raw and processed datasets are intentionally excluded from Git by `.gitignore`.
 
-| Property | Description |
-|---|---|
-| Dataset | Rain in Australia / WeatherAUS |
-| Original observations | 145,460 |
-| Original columns | 23 |
-| Weather stations | 49 |
-| Target | `RainTomorrow` |
-| Task | Binary classification |
-| Positive class | `Yes` |
-| Negative class | `No` |
+### Download and place the data
 
-## Dataset Sources
-
-- [Kaggle — Rain in Australia](https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package)
-- [WeatherAUS CSV mirror](https://rattle.togaware.com/weatherAUS.csv)
-
-The raw dataset is not included in this repository. Download it separately and place it at:
+Download the dataset from the source above and place the CSV at:
 
 ```text
-data/raw/weatherAUS.csv
+data/
+└── raw/
+    └── weatherAUS.csv
 ```
 
-The raw dataset and derived local CSV files are excluded from Git to keep the repository focused on source code, model artifacts, notebooks, and documentation.
+The training and analysis scripts expect this path by default. Do not commit the raw dataset or generated Test exports unless the repository's data policy is deliberately changed.
 
-## Target Definition
+## Target definition and prediction window
 
-`RainTomorrow` indicates whether rainfall was recorded on the following day. Rows with missing target labels are not treated as negative examples; they are excluded from supervised training and evaluation.
+The target is the dataset's `RainTomorrow` label. In this project, the operational prediction is framed at 9:00 AM on observation day **D**:
 
----
+- Inputs available at the prediction point include selected measurements from day **D**.
+- Additional afternoon measurements are carried from the previous calendar day **D−1**.
+- The positive class (`Yes`) represents more than **1 mm** of rainfall during the following 24-hour prediction window.
+- The negative class (`No`) represents no qualifying rainfall in that window.
 
-# 4. Exploratory Data Analysis
+The distinction between `D` and `D−1` is deliberate. The model must not use afternoon observations from day D when making a 9:00 AM prediction on day D.
 
-EDA was performed before model development to understand the structure, quality, and statistical characteristics of the dataset.
+## Temporal validation strategy
 
-## Main Investigations
+A random split would mix observations from different times and could make the evaluation less representative of future forecasting. The project instead sorts the complete dataset by station and date, constructs previous-day values, then assigns chronological partitions.
 
-- Dataset dimensions, data types, and feature meanings.
-- Missing-value distribution across features and locations.
-- Target class distribution and imbalance.
-- Weather station coverage and observation frequency.
-- Rainfall distribution by month and season.
-- Temporal patterns and changes in rainfall rates.
-- Numerical feature distributions.
-- Categorical feature frequencies.
-- Relationships between weather measurements and the target.
-
-## Notebooks and Figures
-
-| Path | Purpose |
-|---|---|
-| `notebooks/02_target_analysis.ipynb` | Target distribution and rainfall analysis |
-| `notebooks/03_temporal_split.ipynb` | Chronological split and temporal analysis |
-| `reports/figures/rain_rate_by_month.png` | Monthly rainfall rate |
-| `reports/figures/rain_rate_by_season.png` | Seasonal rainfall rate |
-
-The notebooks and selected figures provide the exploratory evidence used to guide data preparation and model development.
-
----
-
-# 5. Temporal Data Preparation
-
-A central challenge in this project is the temporal nature of the prediction task. A random split could mix observations from nearby dates across training and evaluation partitions, producing an unrealistic evaluation setup.
-
-The project therefore uses chronological splitting.
-
-## Chronological Partitions
-
-| Partition | Records | Date range |
+| Partition | Records | Split rule / boundary |
 |---|---:|---|
-| Train | 93,029 | 2007-11-01 to 2014-08-28 |
-| Validation | 24,311 | 2014-08-30 to 2016-01-25 |
-| Test | 24,759 | 2016-01-27 to 2017-06-25 |
+| Train | 93,029 | Supervised observations through 2014-08-28 |
+| Validation | 24,311 | Between the two purge boundaries; last retained date 2016-01-25 |
+| Test | 24,759 | Starts 2016-01-27 |
+| Purged | 94 | Observations on 2014-08-29 and 2016-01-26 |
 
-The Test partition represents the latest chronological period and is kept separate from model selection and threshold tuning.
+The split configuration in `train.py` uses:
 
-## Boundary Purging
+- `TRAIN_CUTOFF = 2014-08-29`
+- `VALIDATION_CUTOFF = 2016-01-26`
+- Purged dates: `2014-08-29` and `2016-01-26`
 
-Two dates were purged from supervised training and evaluation:
+### Why the purge dates matter
 
-```text
-2014-08-29
-2016-01-26
-```
+Previous-day features are created from the complete station-sorted history before supervised split rows are selected. The final date at each split boundary is then purged from supervised samples. This prevents a retained target row on one side of a boundary from sharing an adjacent-day feature relationship across that boundary, while still allowing a purged observation to act as historical context where the training pipeline requires it.
 
-These dates were excluded to reduce overlap between adjacent target horizons at split boundaries. Historical observations can still provide context for legitimate lag construction, but purged dates are not used as supervised samples in the corresponding partitions.
+The previous-day feature is retained only when the previous observation for the same station is exactly one calendar day earlier. If a station has a date gap, its lag values for that row are set to missing rather than borrowing an older observation.
 
-## Why Chronological Splitting?
+### Leakage controls
 
-The intended use case is to learn from historical weather and make predictions for later observations. A time-ordered evaluation is therefore more representative than a random split for this forecasting-style classification problem.
+1. Chronological splitting is performed by date, not by random row sampling.
+2. Previous-day features are generated by station and checked for consecutive calendar dates.
+3. Preprocessing is fitted on Train only.
+4. Validation is used for early stopping and threshold selection.
+5. Test is held out for final performance reporting; it is not used to choose features, model settings, or the deployed threshold.
 
----
+## Feature engineering and preprocessing
 
-# 6. Feature Engineering
+The request contract contains **20 input fields**: 16 numeric measurements and 4 categorical fields. Two additional indicators are derived from cloud observations, giving 22 candidate features before preprocessing.
 
-Feature engineering follows a prediction-time constraint. The prediction decision is made using information available at 9 AM on day D, combined with selected measurements from day D-1.
+### Input feature groups
 
-## Current-Day Features
+| Input field | Time reference | Meaning / unit |
+|---|---|---|
+| `MinTemp` | D | Minimum temperature, °C |
+| `Rainfall` | D | Rainfall measurement, mm |
+| `Evaporation` | D | Evaporation, mm |
+| `Humidity9am` | D | Relative humidity at 9 AM, % |
+| `Pressure9am` | D | Atmospheric pressure at 9 AM, hPa |
+| `Cloud9am` | D | Cloud observation code, 0–9 |
+| `WindSpeed9am` | D | Wind speed at 9 AM, km/h |
+| `Temp9am` | D | Temperature at 9 AM, °C |
+| `MaxTemp_D_minus_1` | D−1 | Previous-day maximum temperature, °C |
+| `Sunshine_D_minus_1` | D−1 | Previous-day sunshine duration, hours |
+| `WindGustSpeed_D_minus_1` | D−1 | Previous-day maximum gust speed, km/h |
+| `Temp3pm_D_minus_1` | D−1 | Previous-day 3 PM temperature, °C |
+| `Humidity3pm_D_minus_1` | D−1 | Previous-day 3 PM relative humidity, % |
+| `Pressure3pm_D_minus_1` | D−1 | Previous-day 3 PM pressure, hPa |
+| `Cloud3pm_D_minus_1` | D−1 | Previous-day 3 PM cloud code, 0–9 |
+| `WindSpeed3pm_D_minus_1` | D−1 | Previous-day 3 PM wind speed, km/h |
+| `Location` | Station | Australian weather station |
+| `WindDir9am` | D | Wind direction at 9 AM |
+| `WindGustDir_D_minus_1` | D−1 | Previous-day maximum gust direction |
+| `WindDir3pm_D_minus_1` | D−1 | Previous-day 3 PM wind direction |
 
-| Feature | Description |
+### Cloud code 9: sky obscured
+
+A cloud code of `9` means the sky is obscured. It is not treated as a normal cloud-amount value:
+
+- The model retains a `Cloud9am_SkyObscured` indicator for `Cloud9am`.
+- The model retains a `Cloud3pm_D_minus_1_SkyObscured` indicator for the previous-day afternoon cloud observation.
+- The original cloud measurement is converted to missing for imputation.
+
+This same policy is used by training and API feature preparation. Do not replace cloud code `9` with `0`.
+
+### Fitted preprocessing
+
+| Feature group | Pipeline |
 |---|---|
-| `MinTemp` | Minimum temperature |
-| `Rainfall` | Rainfall measurement |
-| `Evaporation` | Evaporation measurement |
-| `Humidity9am` | Relative humidity at 9 AM |
-| `Pressure9am` | Atmospheric pressure at 9 AM |
-| `Cloud9am` | Cloud observation at 9 AM |
-| `WindSpeed9am` | Wind speed at 9 AM |
-| `Temp9am` | Temperature at 9 AM |
+| Numeric | Median imputation with missing indicators, followed by `StandardScaler` |
+| Categorical | Constant imputation using `Missing`, followed by `OneHotEncoder(handle_unknown="ignore")` |
+| Cloud code 9 | Sky-obscured indicator retained; original cloud value treated as missing |
 
-## Previous-Day Features
+The saved preprocessor transforms the 22 candidate features into **134 model input columns**. The API's raw request remains 20 fields; the two cloud indicators are derived internally.
 
-| Feature | Description |
-|---|---|
-| `MaxTemp_D_minus_1` | Previous-day maximum temperature |
-| `Sunshine_D_minus_1` | Previous-day sunshine duration |
-| `WindGustSpeed_D_minus_1` | Previous-day maximum wind gust speed |
-| `Temp3pm_D_minus_1` | Previous-day 3 PM temperature |
-| `Humidity3pm_D_minus_1` | Previous-day 3 PM humidity |
-| `Pressure3pm_D_minus_1` | Previous-day 3 PM atmospheric pressure |
-| `Cloud3pm_D_minus_1` | Previous-day 3 PM cloud observation |
-| `WindSpeed3pm_D_minus_1` | Previous-day 3 PM wind speed |
+## Model and decision threshold
 
-## Categorical Features
-
-- `Location`
-- `WindDir9am`
-- `WindGustDir_D_minus_1`
-- `WindDir3pm_D_minus_1`
-
-## Location-Aware Lag Construction
-
-Previous-day measurements are calculated independently for each weather station. A lag is accepted only when the previous observation belongs to the immediately preceding calendar day. If that condition is not met, the lagged values are treated as missing.
-
-This prevents an observation from several days earlier from being incorrectly treated as yesterday's weather.
-
-## Special Handling of Cloud Code 9
-
-Cloud code `9` represents an obscured-sky observation rather than an ordinary cloud amount on the 0–8 scale.
-
-The feature engineering process:
-
-1. Preserves the obscured-sky information using a separate indicator.
-2. Replaces the original cloud measurement with a missing value.
-3. Lets the fitted preprocessing pipeline handle the missing observation.
-
-This avoids treating code 9 as a normal cloud amount.
-
----
-
-# 7. Preprocessing
-
-The preprocessing pipeline is fitted on Train only. The same fitted transformations are applied to Validation, Test, and inference data.
-
-## Numerical Processing
-
-- Missing-value imputation.
-- Missingness indicators where configured by the pipeline.
-- Numerical transformations defined by the fitted preprocessor.
-
-## Categorical Processing
-
-- Missing-value imputation.
-- One-hot encoding.
-- Handling of unknown categories during transformation.
-
-## Leakage Prevention
-
-Preprocessing parameters are learned from the Train partition only. Validation and Test are transformed using the already-fitted pipeline; they are not used to estimate imputation or encoding parameters.
-
-The API accepts 20 engineered request fields. Feature preparation and fitted preprocessing transform those inputs into the model input representation used for inference.
-
----
-
-# 8. Model Development
-
-Several classification algorithms were evaluated using the same chronological partitions:
-
-- Logistic Regression.
-- Balanced Logistic Regression.
-- Decision Tree.
-- Random Forest.
-- XGBoost.
-
-Model selection and threshold selection were performed on Validation. The Test partition was held out for final evaluation.
-
-## Validation Comparison
-
-| Model | Threshold | Precision | Recall | F1 | ROC-AUC | PR-AUC |
-|---|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.26 | 0.4560 | 0.6179 | 0.5247 | 0.8110 | 0.5234 |
-| Balanced Logistic Regression | 0.54 | 0.4581 | 0.6220 | 0.5276 | 0.8114 | 0.5217 |
-| Decision Tree | 0.52 | 0.4212 | 0.6244 | 0.5031 | 0.7801 | 0.4848 |
-| Random Forest | 0.50 | 0.4502 | 0.6351 | 0.5269 | 0.8015 | 0.5296 |
-| XGBoost | 0.23 | 0.4676 | 0.6863 | 0.5562 | 0.8285 | 0.5812 |
-
-XGBoost achieved the strongest Validation F1 and PR-AUC among the evaluated candidates.
-
-## Final XGBoost Configuration
+The selected classifier is an `XGBClassifier` with the following recorded configuration:
 
 | Parameter | Value |
 |---|---:|
-| `n_estimators` maximum | 1000 |
-| Best iteration | 599 |
+| `n_estimators` | 1000 (early stopping selects the effective iteration) |
 | `max_depth` | 6 |
 | `learning_rate` | 0.05 |
 | `min_child_weight` | 3 |
@@ -365,150 +245,170 @@ XGBoost achieved the strongest Validation F1 and PR-AUC among the evaluated cand
 | `colsample_bytree` | 0.8 |
 | `reg_lambda` | 1.0 |
 | `reg_alpha` | 0 |
+| `scale_pos_weight` | 1 |
+| `tree_method` | `hist` |
+| `eval_metric` | `aucpr` |
+| `random_state` | 42 |
+
+Early stopping selected `best_iteration = 599`, corresponding to 600 trees. The recorded best Validation PR-AUC from XGBoost early stopping is `0.5811755325`.
+
+### Threshold selection
+
+The final decision threshold is **0.23**. It was selected by evaluating F1 on Validation, not by optimising Test metrics. The API returns both `rain_probability` and `decision_threshold`, so a client can inspect the probability as well as the binary decision.
+
+## Evaluation results
+
+### Validation
+
+| Metric | Validation result |
+|---|---:|
+| Precision | 0.4676 |
+| Recall | 0.6863 |
+| F1 | 0.5562 |
+| ROC-AUC | 0.8285 |
+| PR-AUC / Average Precision | approximately 0.5812 |
 | Decision threshold | 0.23 |
 
-Early stopping was used during training. The selected model uses the first 600 boosting rounds.
+The early-stopping `aucpr` score is `0.5811755`. The separate validation-analysis script calculates scikit-learn Average Precision of `0.581238` for the saved model. These values are close but not identical because they are produced by different metric implementations.
 
-## Threshold Selection
+### Held-out Test set
 
-The final decision threshold is 0.23 rather than the default 0.50. The threshold was selected using Validation and prioritizes detecting rainy days. Threshold selection was not performed on Test.
-
----
-
-# 9. Model Evaluation
-
-The Test partition was kept independent from model comparison and threshold tuning.
-
-## Final Test Metrics
+The recorded final Test metrics at the Validation-selected threshold of `0.23` are:
 
 | Metric | Test result |
 |---|---:|
-| Accuracy | 75.45% |
-| Precision | 47.74% |
-| Recall | 74.88% |
-| F1 score | 58.30% |
-| Specificity | 75.62% |
+| Accuracy | 0.7545 (75.45%) |
+| Precision | 0.4774 (47.74%) |
+| Recall | 0.7488 (74.88%) |
+| F1 | 0.5830 (58.30%) |
+| Specificity | 0.7562 (75.62%) |
 | ROC-AUC | 0.8321 |
-| Average Precision (PR-AUC) | 0.6251 |
-| Brier score | 0.1272 |
+| PR-AUC / Average Precision | 0.6251 |
 
-## Confusion Matrix
+Confusion matrix (actual rows, predicted columns):
 
-| Actual / Predicted | No Rain | Rain |
+| | Predicted No | Predicted Yes |
 |---|---:|---:|
-| No Rain | 14,430 | 4,653 |
-| Rain | 1,426 | 4,250 |
+| **Actual No** | TN = 14,430 | FP = 4,653 |
+| **Actual Yes** | FN = 1,426 | TP = 4,250 |
 
-## Interpreting the Results
+An always-`No` baseline has approximately **77.08% accuracy** on this Test partition because the classes are imbalanced, but it has **zero recall for rain**. The model's accuracy is lower than that baseline, while its recall for the positive rain class is approximately 74.88%. This illustrates why accuracy alone is not a sufficient measure for this task.
 
-The selected threshold improves the detection of rainy days. The resulting Recall is 74.88%, while Precision is 47.74%. This is a deliberate trade-off: the model identifies a larger proportion of actual rainy days while producing some false positive predictions.
+> Test metrics are reported for final evaluation. They were not used to select the deployed model, features, or threshold.
 
-A classifier that always predicts `No Rain` achieves approximately 77.08% accuracy on this Test partition. The selected model has lower overall accuracy than that simple majority-class baseline, but it identifies many actual rainy days that the baseline would miss. Accuracy alone is therefore insufficient to assess this project; Recall, Precision, F1, ROC-AUC, Average Precision, and the confusion matrix provide a more informative view.
+## Exploratory analysis and feature importance
 
-The reported Test Brier score is 0.1272. Probability quality should be interpreted alongside the classification metrics and the selected decision threshold.
+The read-only notebook workflow was left unchanged. Additional analysis is produced by the standalone script `scripts/validation_analysis.py`, so EDA and permutation importance can be regenerated without editing or running a modified notebook.
 
----
+### Reproduce the analysis
 
-# 10. Model Export and ONNX
+```bash
+python scripts/validation_analysis.py --n-repeats 5
+```
 
-The trained model is saved in multiple formats for training, evaluation, and inference use cases.
+The script rebuilds the same temporal partitions through `train.py`, loads the saved model bundle, and writes reports to `reports/validation_analysis/`.
 
-| Artifact | Purpose |
+- EDA distributions and rain-rate summaries are generated from **Train**.
+- Missing-value reports are generated for Train and Validation.
+- Permutation importance is calculated on **Validation only** using Average Precision.
+- Each cloud field is permuted together with its associated sky-obscured indicator.
+- The Test partition is not scored for this analysis and is not used for feature selection.
+
+### Validation permutation importance
+
+Baseline Validation Average Precision from the analysis script: **0.581238**. Each feature group was permuted five times using random seed `42`. Importance is the decrease in Average Precision after permutation; larger positive values indicate that disrupting that feature reduced Validation performance more in this experiment.
+
+| Rank | Feature | Mean AP decrease |
+|---:|---|---:|
+| 1 | `Pressure9am` | 0.203244 |
+| 2 | `Humidity9am` | 0.105020 |
+| 3 | `Rainfall` | 0.073008 |
+| 4 | `MinTemp` | 0.057467 |
+| 5 | `Pressure3pm_D_minus_1` | 0.048270 |
+| 6 | `Location` | 0.042207 |
+| 7 | `Cloud9am` | 0.032838 |
+| 8 | `WindSpeed9am` | 0.012518 |
+| 9 | `WindDir9am` | 0.010516 |
+| 10 | `MaxTemp_D_minus_1` | 0.009908 |
+| 11 | `Humidity3pm_D_minus_1` | 0.009564 |
+| 12 | `Temp9am` | 0.006328 |
+| 13 | `Temp3pm_D_minus_1` | 0.006299 |
+| 14 | `Sunshine_D_minus_1` | 0.005437 |
+| 15 | `WindGustSpeed_D_minus_1` | 0.002386 |
+| 16 | `WindDir3pm_D_minus_1` | 0.002241 |
+| 17 | `Evaporation` | 0.002003 |
+| 18 | `Cloud3pm_D_minus_1` | 0.001594 |
+| 19 | `WindGustDir_D_minus_1` | 0.001456 |
+| 20 | `WindSpeed3pm_D_minus_1` | 0.000887 |
+
+Permutation importance measures model reliance under this validation procedure. It does **not** establish that a feature causes rainfall, and correlated features can share or mask importance.
+
+### Generated analysis files
+
+<details>
+<summary>Show the generated CSV, JSON, and PNG reports</summary>
+
+| File | Contents |
 |---|---|
-| `models/model.bin` | Serialized model bundle used by the application |
-| `models/model.ubj` | Native XGBoost model |
-| `models/model.onnx` | ONNX representation used for inference |
-| `models/preprocessor.joblib` | Fitted preprocessing pipeline |
-| `models/metadata.json` | Model configuration and metadata |
+| `analysis_summary.json` | Analysis scope, partition sizes, dates, baseline score, and run settings |
+| `feature_missingness_train.csv` | Feature missingness on Train after the cloud policy |
+| `feature_missingness_validation.csv` | Feature missingness on Validation after the cloud policy |
+| `feature_missingness_train.png` | Train feature-missingness chart |
+| `target_distribution_train.csv` | Train target counts and percentages |
+| `target_distribution_train.png` | Train target distribution chart |
+| `rain_rate_by_year_train.csv` | Train rain rate by year |
+| `rain_rate_by_year_train.png` | Train rain-rate trend by year |
+| `rain_rate_by_month_train.csv` | Train rain rate by calendar month |
+| `rain_rate_by_month_train.png` | Train rain-rate trend by month |
+| `rain_rate_by_location_train.csv` | Train rain rate by weather station |
+| `rain_rate_by_location_train.png` | Train rain-rate chart by station |
+| `rainfall_distribution_train.png` | Log-transformed rainfall distribution on Train |
+| `permutation_importance_validation.csv` | Validation permutation importance values and standard deviations |
+| `permutation_importance_validation.png` | Validation permutation-importance chart |
 
-## Export Process
+</details>
 
-```bash
-python export_onnx.py
-```
+## Additional experiments and reproducibility notes
 
-The ONNX model is executed using ONNX Runtime. The API loads the fitted preprocessing artifacts and ONNX model, prepares the transformed feature matrix, and runs inference through the ONNX session.
+The following experiments are documented separately from the deployed baseline. They are not silently substituted for the model evaluated above.
 
-## Sparse Input and Missing-Value Semantics
+### Linux retraining comparison
 
-Sparse preprocessing output must preserve the intended missing-value representation when converted to dense input for XGBoost ONNX inference. Replacing absent sparse entries with zero can change predictions because XGBoost may handle zero and missing values differently.
+A separate Linux retraining run was reported with:
 
-The inference code uses a sparse-to-dense conversion that preserves missing values as NaN.
+| Item | Published baseline | Reported Linux run |
+|---|---:|---:|
+| Best iteration | 599 | 468 |
+| Test PR-AUC | 0.6251 | 0.6215 |
 
-## Prediction Equivalence
+The reported Test PR-AUC difference is `0.0036`. The precise cause of the difference has **not been established**. No claim is made that it is caused by the operating system, library versions, hardware, nondeterminism, or any individual training parameter. A controlled reproduction with recorded environment versions, data checksum, and training logs would be required to isolate the cause.
 
-ONNX predictions were compared with predictions from the original XGBoost model. The project verification reported matching probabilities and threshold-based classes within numerical tolerance on the evaluated data.
+The deployed artifact remains the published baseline with `best_iteration = 599`; the Linux run is a reproducibility observation, not the deployed model.
 
----
+### Cyclic day-of-year features
 
-# 11. Prediction Pipeline
+An exploratory variant added cyclic day-of-year information using sine and cosine features. The reported Validation PR-AUC moved from approximately `0.581` to `0.585` (an absolute increase of about `0.004`). The reported station-level Test recall ranged from `0.46` to `0.91`.
 
-The repository includes a prediction script:
+These are reported experiment results; the corresponding per-station result table and full experiment artefacts are not part of the verified analysis output described above. The station recall range is recorded as a descriptive diagnostic, not as a basis for tuning the deployed model. The deployed API/model contract remains the 20-input baseline described in this README; the cyclic variant is not represented as the deployed model.
 
-```text
-predict.py
-```
+## API reference
 
-The pipeline prepares the engineered input features, applies the fitted preprocessing pipeline, runs model inference, and produces a probability and threshold-based class.
+The API accepts 20 engineered fields. Each field may be omitted or set to `null`, but at least **9 of the 20 fields must contain non-null values**. Unknown JSON fields are rejected.
 
-Inspect the supported command-line arguments before running it:
+### Endpoints
 
-```bash
-python predict.py --help
-```
-
-The prediction pipeline expects the engineered feature set described in [Feature Engineering](#6-feature-engineering). A raw WeatherAUS row is not sufficient by itself because previous-day measurements must already have been constructed.
-
----
-
-# 12. FastAPI Service
-
-The trained model is exposed through a REST API built with FastAPI. The service uses ONNX Runtime for inference.
-
-## Available Endpoints
-
-| Method | Endpoint | Purpose |
+| Method | Path | Description |
 |---|---|---|
-| GET | `/health` | Check service health and model metadata |
-| POST | `/predict` | Generate a rain probability and class |
-| GET | `/docs` | Interactive Swagger documentation |
+| `GET` | `/health` | Returns service and model health information |
+| `POST` | `/predict` | Validates weather features and returns a rain prediction |
+| `GET` | `/docs` | Interactive Swagger UI |
+| `GET` | `/openapi.json` | OpenAPI schema |
 
-## Run Locally
+**Live service:** [API base URL](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws) · [Interactive Swagger UI](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/docs) · [OpenAPI JSON](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/openapi.json)
 
-```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
+### Request example
 
-Open the interactive API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-## Health Check
-
-```bash
-curl -i http://127.0.0.1:8000/health
-```
-
-Observed response:
-
-```json
-{
-  "status": "healthy",
-  "model": "XGBoost",
-  "backend": "ONNX Runtime",
-  "decision_threshold": 0.23
-}
-```
-
-The local health check returned HTTP 200 OK.
-
-## Prediction Request
-
-The API accepts 20 engineered weather features: current-day measurements, selected previous-day measurements, and categorical station/wind-direction fields.
-
-Example request body:
+The full example is maintained at [`examples/sample_request.json`](examples/sample_request.json).
 
 ```json
 {
@@ -535,515 +435,46 @@ Example request body:
 }
 ```
 
-This is an illustrative request payload. The values are not claimed to be an original observation from the Test set.
+### Numeric validation rules
 
-Send a request using a JSON file on the local machine:
+These are the API's broad input-validation bounds. They are not claims that every value inside a range is common in the training data.
 
-```bash
-curl -i -X POST http://127.0.0.1:8000/predict \
-  -H "Content-Type: application/json" \
-  --data-binary @path/to/sample_request.json
-```
-
-## Response Schema
-
-```json
-{
-  "rain_probability": 0.42,
-  "predicted_rain": "Yes",
-  "decision_threshold": 0.23,
-  "model": "XGBoost",
-  "backend": "ONNX Runtime"
-}
-```
-
-The probability above illustrates the response structure; it is not a guaranteed output for the example payload.
-
-## Verified Prediction
-
-A real prepared sample from the project's local prediction check was submitted to the API. The observed response was:
-
-```json
-{
-  "rain_probability": 0.07393962144851685,
-  "predicted_rain": "No",
-  "decision_threshold": 0.23,
-  "model": "XGBoost",
-  "backend": "ONNX Runtime"
-}
-```
-
-The request returned HTTP 200 OK. The observed prediction matched the local API inference result.
-
-## Call the API from Python
-
-The project includes `predict_api.py`, a small client example that reads the prepared sample request and calls the public ECS endpoint.
-
-```bash
-python predict_api.py
-```
-
-To call a local API instead, override the endpoint:
-
-```bash
-RAIN_TOMORROW_API_URL="http://127.0.0.1:8000/predict" python predict_api.py
-```
-
-The client uses HTTPX, which is already included in the project dependencies. It reads the 20 engineered fields from `examples/sample_request.json`; it does not perform raw-weather feature engineering.
-
-## Input Contract and Scope
-
-The endpoint validates the engineered request schema. It does not accept a raw WeatherAUS CSV record and does not fetch or construct previous-day measurements. A production ingestion component would need to retrieve the relevant weather history, build the D and D-1 features, validate them, and then call this API.
-
----
-
-# 13. Docker Deployment
-
-The FastAPI application is packaged in a Docker image. The image contains the Python runtime, required dependencies, API code, feature preparation code, the serialized bundle, the fitted preprocessor, and the ONNX model.
-
-## Build the Image
-
-```bash
-docker build -t rain-tomorrow-australia:api .
-```
-
-## Run the Container
-
-The following command maps host port 8001 to container port 8000:
-
-```bash
-docker run -d \
-  --name rain-tomorrow-api \
-  -p 8001:8000 \
-  rain-tomorrow-australia:api
-```
-
-## Verify the Container
-
-```bash
-curl -i http://127.0.0.1:8001/health
-```
-
-## Send a Prediction
-
-```bash
-curl -i -X POST http://127.0.0.1:8001/predict \
-  -H "Content-Type: application/json" \
-  --data-binary @path/to/sample_request.json
-```
-
-## Inspect the Running Container
-
-```bash
-docker ps
-docker logs rain-tomorrow-api
-```
-
-## Observed Docker Verification
-
-| Check | Result |
-|---|---|
-| Container startup | Successful |
-| `/health` | HTTP 200 |
-| `/predict` | HTTP 200 |
-| Prediction consistency with local API | Verified |
-
-The container returned the same prediction probability as the local FastAPI service for the tested request.
-
----
-
-# 14. Kubernetes Deployment
-
-The API was deployed locally to Kubernetes using [kind](https://kind.sigs.k8s.io/).
-
-## Cluster Information
-
-| Component | Value |
-|---|---|
-| Cluster | `mlzoomcamp-2026` |
-| Context | `kind-mlzoomcamp-2026` |
-| Node | `mlzoomcamp-2026-control-plane` |
-| Kubernetes version | `v1.37.0` |
-| Container runtime | containerd |
-
-## Load the Local Docker Image into kind
-
-Docker images on the host are not automatically available inside the kind node. The image was loaded into the cluster with:
-
-```bash
-kind load docker-image rain-tomorrow-australia:api \
-  --name mlzoomcamp-2026
-```
-
-The Deployment uses `imagePullPolicy: Never` so Kubernetes uses the already-loaded local image rather than attempting to pull it from a registry.
-
-## Kubernetes Manifests
-
-```text
-k8s/
-├── deployment.yaml
-├── service.yaml
-├── hpa.yaml
-└── load-generator.yaml
-```
-
-### Deployment
-
-The Deployment maintains two initial replicas of the FastAPI service. It defines:
-
-- Container port 8000.
-- CPU and memory requests and limits.
-- Startup probe.
-- Readiness probe.
-- Liveness probe.
-- Graceful termination period.
-
-Apply the Deployment:
-
-```bash
-kubectl apply -f k8s/deployment.yaml
-```
-
-### Service
-
-A ClusterIP Service provides a stable internal endpoint and distributes requests across Ready Pods.
-
-```bash
-kubectl apply -f k8s/service.yaml
-```
-
-### Verify the Deployment
-
-```bash
-kubectl get deployments
-kubectl get pods -l app=rain-tomorrow-api -o wide
-kubectl get services
-kubectl rollout status deployment/rain-tomorrow-api
-```
-
-## Verified Deployment State
-
-The application reached the following state:
-
-```text
-Deployment: 2/2 Ready
-Pod 1:      1/1 Running
-Pod 2:      1/1 Running
-Service:    ClusterIP
-Endpoints:  Two Ready Pod addresses
-```
-
-## Access the Service Locally
-
-Start port forwarding:
-
-```bash
-kubectl port-forward service/rain-tomorrow-service 8002:8000
-```
-
-In another terminal, check health:
-
-```bash
-curl -i http://127.0.0.1:8002/health
-```
-
-Send a prediction:
-
-```bash
-curl -i -X POST http://127.0.0.1:8002/predict \
-  -H "Content-Type: application/json" \
-  --data-binary @path/to/sample_request.json
-```
-
-Both `/health` and `/predict` were tested successfully through the Kubernetes Service and returned HTTP 200 OK.
-
----
-
-# 15. Horizontal Pod Autoscaling
-
-The project uses the Kubernetes Horizontal Pod Autoscaler to adjust the number of API replicas based on CPU utilization.
-
-## HPA Configuration
-
-| Parameter | Value |
+| Field(s) | Accepted range |
 |---|---:|
-| Minimum replicas | 2 |
-| Maximum replicas | 4 |
-| CPU utilization target | 50% |
-| Target Deployment | `rain-tomorrow-api` |
+| `MinTemp`, `Temp9am`, `MaxTemp_D_minus_1`, `Temp3pm_D_minus_1` | −20 to 60 °C |
+| `Rainfall` | 0 to 500 mm |
+| `Evaporation` | 0 to 100 mm |
+| `Humidity9am`, `Humidity3pm_D_minus_1` | 0 to 100% |
+| `Pressure9am`, `Pressure3pm_D_minus_1` | 850 to 1100 hPa |
+| `Cloud9am`, `Cloud3pm_D_minus_1` | 0 to 9 |
+| `WindSpeed9am`, `WindSpeed3pm_D_minus_1`, `WindGustSpeed_D_minus_1` | 0 to 250 km/h |
+| `Sunshine_D_minus_1` | 0 to 24 hours |
 
-The cluster's Metrics Server and `metrics.k8s.io` API were verified to be healthy before configuring HPA. CPU requests were configured on the API containers so CPU utilization could be calculated relative to the requested CPU.
+Non-finite numeric values such as infinity and NaN are rejected by request validation. Use JSON `null` for a missing field.
 
-Apply the HPA:
+### Categorical validation rules
 
-```bash
-kubectl apply -f k8s/hpa.yaml
-```
+Only station names represented in the fitted model's training categories are accepted. Wind directions must be one of the 16 compass labels below. A missing direction should be sent as `null`; the fitted categorical imputer converts it internally to `Missing`.
 
-Monitor autoscaling:
+<details>
+<summary>Show the 49 supported Australian weather stations</summary>
 
-```bash
-kubectl get hpa rain-tomorrow-api-hpa --watch
-```
-
-Inspect detailed conditions and events:
-
-```bash
-kubectl describe hpa rain-tomorrow-api-hpa
-```
-
-## Verified Scaling Behavior
-
-```mermaid
-flowchart LR
-    A[2 Replicas] --> B[High CPU Load]
-    B --> C[4 Replicas]
-    C --> D[Load Ends]
-    D --> E[CPU Falls]
-    E --> F[2 Replicas]
-```
-
-**Scale up event:**
-
-```text
-SuccessfulRescale
-New size: 4
-Reason: CPU resource utilization above target
-```
-
-**Scale down event:**
-
-```text
-SuccessfulRescale
-New size: 2
-Reason: All metrics below target
-```
-
-The final state was verified using both Deployment and HPA status:
-
-```text
-Deployment desired replicas: 2
-Deployment ready replicas:   2
-HPA current replicas:         2
-HPA desired replicas:         2
-```
-
-The HPA minimum replica setting prevents the application from scaling below two replicas. A `ScalingLimited: True` condition with reason `TooFewReplicas` can occur when the calculated desired count is below the configured minimum; this is expected with `minReplicas: 2` and low CPU usage.
-
----
-
-# 16. Load Testing
-
-A custom asynchronous load-testing script was implemented using HTTPX:
-
-```text
-scripts/load_test.py
-```
-
-The test ran from inside the Kubernetes cluster and sent requests to the Kubernetes Service rather than directly targeting one Pod.
-
-## Test Configuration
-
-| Parameter | Value |
-|---|---:|
-| Duration | 60 seconds |
-| Concurrent workers | 16 |
-| Endpoint | `/predict` |
-| HTTP method | POST |
-| Payload | Prepared JSON request |
-
-## Observed Results
-
-<details open>
-<summary><strong>Load test results</strong></summary>
-
-| Metric | Result |
-|---|---:|
-| Successful requests | 827 |
-| Failed requests | 0 |
-| Total requests | 827 |
-| Average latency | 1,150.86 ms |
-| P95 latency | 2,147.66 ms |
-| HTTP 200 responses | 827 |
-
-**Observed success rate: 100%.**
+`Adelaide`, `Albany`, `Albury`, `AliceSprings`, `BadgerysCreek`, `Ballarat`, `Bendigo`, `Brisbane`, `Cairns`, `Canberra`, `Cobar`, `CoffsHarbour`, `Dartmoor`, `Darwin`, `GoldCoast`, `Hobart`, `Katherine`, `Launceston`, `Melbourne`, `MelbourneAirport`, `Mildura`, `Moree`, `MountGambier`, `MountGinini`, `Newcastle`, `Nhil`, `NorahHead`, `NorfolkIsland`, `Nuriootpa`, `PearceRAAF`, `Penrith`, `Perth`, `PerthAirport`, `Portland`, `Richmond`, `Sale`, `SalmonGums`, `Sydney`, `SydneyAirport`, `Townsville`, `Tuggeranong`, `Uluru`, `WaggaWagga`, `Walpole`, `Watsonia`, `Williamtown`, `Witchcliffe`, `Wollongong`, `Woomera`.
 
 </details>
 
-## Autoscaling During the Test
+<details>
+<summary>Show the 16 supported wind directions</summary>
 
-The test demonstrated the following sequence:
+`N`, `NNE`, `NE`, `ENE`, `E`, `ESE`, `SE`, `SSE`, `S`, `SSW`, `SW`, `WSW`, `W`, `WNW`, `NW`, `NNW`.
 
-1. The API started with two replicas.
-2. CPU utilization rose above the configured 50% target.
-3. HPA increased the desired replica count to four.
-4. The two additional Pods started and became Ready.
-5. All 827 prediction requests completed successfully.
-6. After the load generator finished, CPU utilization decreased.
-7. HPA scaled the Deployment back to two replicas.
+The literal string `Missing` is an internal imputation category and is not accepted as a client-supplied wind direction.
 
-The HPA events confirmed both the scale-up and scale-down operations.
+</details>
 
-## Reproducing the Load Test
+### Request example with cURL
 
-Create or update the ConfigMap containing the load-test script and request payload:
-
-```bash
-kubectl create configmap rain-tomorrow-load-test \
-  --from-file=load_test.py=scripts/load_test.py \
-  --from-file=sample_request.json=path/to/sample_request.json \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-Apply the load generator Pod:
-
-```bash
-kubectl apply -f k8s/load-generator.yaml
-```
-
-Read its output:
-
-```bash
-kubectl logs -f rain-tomorrow-load-generator
-```
-
-Monitor HPA and Pods in separate terminals:
-
-```bash
-kubectl get hpa rain-tomorrow-api-hpa --watch
-```
-
-```bash
-kubectl get pods -l app=rain-tomorrow-api --watch
-```
-
-The `k8s/load-generator.yaml` manifest expects the ConfigMap `rain-tomorrow-load-test` and a request payload named `sample_request.json`.
-
-## Performance Disclaimer
-
-These measurements were collected using a local kind cluster on a development machine. They are environment-specific and should not be interpreted as production cloud performance or a universal throughput benchmark.
-
----
-
-# 17. AWS Deployment
-
-The containerized FastAPI application was published to Amazon ECR and deployed as an Amazon ECS Express Mode service in `eu-north-1`.
-
-## Cloud Resources
-
-| Component | Configuration / observed state |
-|---|---|
-| AWS Region | `eu-north-1` |
-| ECR repository | `rain-tomorrow-australia` |
-| Published image tag | `api-v1` |
-| ECS cluster | `default` |
-| ECS Express service | `rain-tomorrow-api` |
-| CPU per task | 256 CPU units (0.25 vCPU) |
-| Memory per task | 1,024 MiB |
-| CPU architecture | `X86_64` |
-| Health-check path | `/health` |
-| Desired / observed tasks | 1 desired, 1 running at verification |
-| ECS target-tracking range | 1–2 tasks |
-| ECS target CPU utilization | 60% |
-
-The ECS Express service provisions and connects the load balancer, target group, network security resources, and service scaling configuration. The service uses the `/health` endpoint for load-balancer health checks.
-
-## IAM Prerequisites
-
-The deployment used two IAM roles:
-
-- `ecsTaskExecutionRole`: trusted by `ecs-tasks.amazonaws.com` and attached to `AmazonECSTaskExecutionRolePolicy`. ECS uses this role for tasks to pull the ECR image and write container logs.
-- `ecsInfrastructureRoleForExpressServices`: trusted by `ecs.amazonaws.com` and attached to `AmazonECSInfrastructureRoleforExpressGatewayServices`. ECS Express Mode uses this role to provision supporting infrastructure.
-
-Use credentials with the required ECR, ECS, IAM PassRole, and related resource permissions. Do not commit access keys, secret keys, session tokens, or local AWS credential files to the repository.
-
-## Build and Push the Image to ECR
-
-The project contains `scripts/push_to_ecr.sh`. It builds the API image for the AWS `linux/amd64` platform, tags it for the ECR repository, and pushes it using the configured AWS ECR Credential Helper.
-
-Configure an AWS CLI profile with the required permissions, then run:
-
-```bash
-export AWS_REGION="eu-north-1"
-# Optional: select the profile already configured on your machine.
-# export AWS_PROFILE="your-aws-profile"
-
-bash scripts/push_to_ecr.sh
-```
-
-The successful push used the `api-v1` tag. The resulting ECR image digest was:
-
-```text
-sha256:ba038f97a0e70529ccef3a2767a2d1345ea49bbc755b5cfed41e78c3ae3a198c
-```
-
-The account ID is intentionally not hard-coded in this documentation. To check the identity and the pushed image in your own AWS account:
-
-```bash
-aws sts get-caller-identity
-aws ecr describe-images \
-  --repository-name rain-tomorrow-australia \
-  --image-ids imageTag=api-v1 \
-  --region "$AWS_REGION"
-```
-
-## Create the ECS Express Service (First Deployment)
-
-The following command records the initial service configuration. It assumes that the ECR image and the two IAM roles above already exist. The service name and cluster match the deployed project.
-
-```bash
-AWS_REGION="eu-north-1"
-export AWS_REGION AWS_DEFAULT_REGION="$AWS_REGION" AWS_PAGER=""
-
-# Git Bash on Windows: prevent MSYS from rewriting /health.
-export MSYS_NO_PATHCONV=1
-
-AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text --region "$AWS_REGION")"
-IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/rain-tomorrow-australia:api-v1"
-EXECUTION_ROLE_ARN="arn:aws:iam::${AWS_ACCOUNT_ID}:role/ecsTaskExecutionRole"
-INFRASTRUCTURE_ROLE_ARN="arn:aws:iam::${AWS_ACCOUNT_ID}:role/ecsInfrastructureRoleForExpressServices"
-
-aws ecs create-express-gateway-service \
-  --service-name rain-tomorrow-api \
-  --execution-role-arn "$EXECUTION_ROLE_ARN" \
-  --infrastructure-role-arn "$INFRASTRUCTURE_ROLE_ARN" \
-  --primary-container "{\"image\":\"${IMAGE_URI}\",\"containerPort\":8000}" \
-  --health-check-path "/health" \
-  --cpu 256 \
-  --memory 1024 \
-  --cpu-architecture X86_64 \
-  --scaling-target '{"minTaskCount":1,"maxTaskCount":2,"autoScalingMetric":"AVERAGE_CPU","autoScalingTargetValue":60}' \
-  --tags key=Project,value=rain-tomorrow-australia key=Environment,value=capstone \
-  --monitor-resources DEPLOYMENT \
-  --monitor-mode TEXT-ONLY \
-  --region "$AWS_REGION" \
-  --no-cli-pager
-```
-
-For later image versions, `scripts/deploy_aws.sh` updates the existing ECS Express service to a new ECR image revision. It checks that the requested ECR tag and service exist before submitting the update:
-
-```bash
-IMAGE_TAG="api-v1" bash scripts/deploy_aws.sh
-```
-
-After pushing a new tag, pass that tag to the deployment script, for example `IMAGE_TAG=api-v2`. The script uses the active AWS CLI credentials and derives the account ID from `aws sts get-caller-identity`.
-
-## Public API Endpoints
-
-The deployed service exposed the following HTTPS URLs during verification:
-
-| Endpoint | URL |
-|---|---|
-| API base | [ECS Express API](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws) |
-| Health | [GET /health](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/health) |
-| Interactive API docs | [Swagger UI /docs](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/docs) |
-| Prediction | `POST https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/predict` |
-
-The deployed health endpoint returned HTTP 200 with the model identified as XGBoost and the inference backend identified as ONNX Runtime.
-
-## Verify a Cloud Prediction
-
-From the project root, submit the prepared request file:
+From the repository root:
 
 ```bash
 curl -i -X POST \
@@ -1052,7 +483,9 @@ curl -i -X POST \
   --data-binary @examples/sample_request.json
 ```
 
-The verified response was:
+### Example response
+
+A verified response for the repository's sample request:
 
 ```json
 {
@@ -1064,266 +497,85 @@ The verified response was:
 }
 ```
 
-The public AWS result matched the prediction produced by the local API for the same prepared request.
+The predicted class is `No` because the probability is below the `0.23` decision threshold.
 
-## Cloud Load Test
+### Validation and error behaviour
 
-The public `/predict` endpoint was load-tested using the project's asynchronous HTTPX load-test script.
+- Extra fields are rejected (`extra="forbid"`).
+- Numeric fields are checked against the ranges above.
+- `Location` and wind directions are checked against the fitted categories.
+- At least 9 of the 20 inputs must be non-null.
+- `null` is supported for missing observations; the fitted preprocessing handles the missing values.
+- Unexpected prediction-time exceptions are logged server-side and returned to clients as a generic HTTP 500 response. Internal exception details are not exposed in the response body.
 
-| Metric | Observed result |
-|---|---:|
-| Duration | 120 seconds |
-| Concurrent workers | 8 |
-| Successful requests | 2,870 |
-| Failed requests | 0 |
-| HTTP status codes | 2,870 × HTTP 200 |
-| Average latency | 327.36 ms |
-| P95 latency | 585.99 ms |
+## Local setup
 
-These are measurements from this test run and environment, not a general production performance guarantee.
+### Requirements
 
-## ECS Auto Scaling: Configuration vs. Observed Result
+- Python `>=3.13`
+- [`uv`](https://docs.astral.sh/uv/)
+- Git
+- Docker Desktop or Docker Engine for container workflows
+- Kind and `kubectl` for the local Kubernetes workflow
+- AWS CLI access and ECR permissions for AWS deployment
 
-ECS target tracking was configured with a minimum of one task, a maximum of two tasks, and a target average CPU utilization of 60%. CloudWatch high and low alarms were created as part of this configuration.
-
-The API load test succeeded, but the observed CPU metric did not remain above the high-alarm threshold for the required evaluation periods. The high alarm did not enter the `ALARM` state, and the ECS service remained at one running task during the recorded verification. Therefore, **AWS scale-out from one task to two tasks was configured but not demonstrated by this test**.
-
-This is separate from the local Kubernetes HPA exercise, where scale-up from two to four Pods and scale-down back to two Pods were observed and recorded in [Horizontal Pod Autoscaling](#15-horizontal-pod-autoscaling). The project does not claim that ECS scale-out was verified.
-
-## AWS Cost Note
-
-ECS Express Mode creates billable AWS resources, including compute and load-balancing infrastructure. Review the resources in the AWS account and remove them when the cloud demonstration is no longer needed. Never put AWS credentials or private account configuration files in Git.
-
----
-
-# 18. Challenges and Solutions
-
-This section records the practical issues encountered during implementation and how they were resolved.
-
-<details>
-<summary><strong>Challenge 1 — Temporal leakage risk</strong></summary>
-
-**Problem:** A random split could distribute observations from nearby dates across Train, Validation, and Test. This would not represent a realistic future-prediction scenario.
-
-**Solution:** Use chronological partitions, construct previous-day features by location, require the previous observation to be from the immediately preceding calendar day, and purge selected dates at split boundaries.
-
-**Outcome:** Evaluation follows the intended direction of time and avoids using later observations to train a model evaluated on earlier observations.
-
-</details>
-
-<details>
-<summary><strong>Challenge 2 — Class imbalance and threshold selection</strong></summary>
-
-**Problem:** The default probability threshold of 0.50 did not reflect the project's goal of detecting rainy days.
-
-**Solution:** Compare multiple classifiers and select the decision threshold using Validation rather than Test.
-
-**Outcome:** The final threshold was set to 0.23, producing 74.88% Recall on the independent Test partition.
-
-</details>
-
-<details>
-<summary><strong>Challenge 3 — Cloud code 9</strong></summary>
-
-**Problem:** Cloud code 9 represents an obscured-sky observation, not a normal value on the 0–8 scale.
-
-**Solution:** Create a separate obscured-sky indicator and treat the original cloud measurement as missing.
-
-**Outcome:** The model can retain the special observation information without interpreting 9 as an ordinary cloud amount.
-
-</details>
-
-<details>
-<summary><strong>Challenge 4 — ONNX sparse input and missing values</strong></summary>
-
-**Problem:** Converting sparse preprocessing output to dense input can change inference behavior if missing entries are replaced with zero.
-
-**Solution:** Use an explicit sparse-to-dense conversion that preserves missing entries as NaN.
-
-**Outcome:** The ONNX inference output was checked against the original XGBoost prediction output and matched within numerical tolerance.
-
-</details>
-
-<details>
-<summary><strong>Challenge 5 — Docker image not found</strong></summary>
-
-**Problem:** Starting a container before building the image produced an error similar to:
-
-```text
-Unable to find image locally
-pull access denied
-```
-
-**Solution:** Build the tagged image before running it:
+### Clone and synchronise dependencies
 
 ```bash
-docker build -t rain-tomorrow-australia:api .
+git clone https://github.com/mohammed-gh99/rain-tomorrow-australia.git
+cd rain-tomorrow-australia
+uv sync --locked --all-groups
 ```
 
-Then run the same local tag.
+The project dependencies are managed by `pyproject.toml` and `uv.lock`. Dependency groups are separated as follows:
 
-</details>
+| Group | Purpose |
+|---|---|
+| Core project dependencies | Shared data, model, and inference dependencies |
+| `service` | FastAPI, Pydantic, and Uvicorn |
+| `training` | ONNX conversion dependencies (`onnx`, `onnxmltools`) |
+| `notebooks` | JupyterLab, IPython kernel, Matplotlib, and Seaborn |
+| `dev` | Pytest, HTTPX, and Requests |
 
-<details>
-<summary><strong>Challenge 6 — kind could not see the host Docker image</strong></summary>
+`requirements.txt` is the pinned service-runtime export used by the API Docker image. It intentionally does not include notebook and test-only dependencies.
 
-**Problem:** The image existed in the host Docker image store but was not automatically available to the kind node, which uses its own container runtime.
+### Activate the environment
 
-**Solution:** Load the image into the cluster:
-
-```bash
-kind load docker-image rain-tomorrow-australia:api \
-  --name mlzoomcamp-2026
-```
-
-Set `imagePullPolicy: Never` in the Deployment.
-
-**Outcome:** Kubernetes started the application using the locally loaded image without pulling from Docker Hub.
-
-</details>
-
-<details>
-<summary><strong>Challenge 7 — Pods were initially not Ready</strong></summary>
-
-**Problem:** New Pods initially appeared as `0/1 Running` while the application and model were starting.
-
-**Solution:** Configure a startup probe and wait for the Deployment rollout:
-
-```bash
-kubectl rollout status deployment/rain-tomorrow-api
-```
-
-**Outcome:** Both replicas eventually became Ready.
-
-</details>
-
-<details>
-<summary><strong>Challenge 8 — HPA did not scale while the service was idle</strong></summary>
-
-**Problem:** HPA remained at two replicas while CPU utilization was below the configured target.
-
-**Solution:** Verify Metrics Server, confirm CPU requests are set, and generate concurrent prediction traffic.
-
-**Outcome:** Under load, CPU utilization exceeded the target and HPA scaled the Deployment to four replicas.
-
-</details>
-
-<details>
-<summary><strong>Challenge 9 — Scale down was not immediate</strong></summary>
-
-**Problem:** HPA continued to report four replicas shortly after the load test ended.
-
-**Solution:** Allow the autoscaler to apply its scale-down stabilization behavior and inspect the actual Deployment and HPA states.
-
-**Outcome:** Kubernetes recorded a successful rescale to two replicas because all metrics were below target.
-
-</details>
-
-<details>
-<summary><strong>Challenge 10 — Legacy Endpoints deprecation warning</strong></summary>
-
-**Problem:** Kubernetes warned that the legacy v1 Endpoints resource is deprecated in recent versions.
-
-**Solution:** Inspect EndpointSlice resources instead:
-
-```bash
-kubectl get endpointslices \
-  -l kubernetes.io/service-name=rain-tomorrow-service
-```
-
-**Outcome:** The warning did not indicate a Service failure; both Pod addresses were registered and the Service routed traffic successfully.
-
-</details>
-
-<details>
-<summary><strong>Challenge 11 — Cleanup commands returned NotFound</strong></summary>
-
-**Problem:** Cleanup attempts reported that the temporary load-generator Pod or local Docker container did not exist.
-
-**Solution:** Check the current resource state before deleting it, or use idempotent cleanup commands:
-
-```bash
-kubectl delete pod rain-tomorrow-load-generator --ignore-not-found
-kubectl delete configmap rain-tomorrow-load-test --ignore-not-found
-```
-
-For Docker, verify the container first:
-
-```bash
-docker ps -a --filter name=rain-tomorrow-api
-```
-
-**Outcome:** A `NotFound` response means the named resource was already absent; it does not by itself indicate that the Kubernetes Deployment is unhealthy.
-
-</details>
-
----
-
-# 19. Reproducing the Project
-
-The following commands describe the main workflow. Exact command-line options for project scripts should be checked with each script's `--help` output where available.
-
-## 18.1 Requirements
-
-- Python 3.13.16.
-- uv package manager.
-- Docker Desktop.
-- kubectl.
-- kind.
-- A Kubernetes cluster with Metrics Server for HPA.
-- The WeatherAUS dataset.
-
-## 18.2 Create and Activate the Environment
-
-```bash
-uv venv --python 3.13.16
-```
-
-Windows Git Bash:
+Git Bash on Windows:
 
 ```bash
 source .venv/Scripts/activate
 ```
 
-Install dependencies:
+Linux or macOS:
 
 ```bash
-uv pip install -r requirements.txt
+source .venv/bin/activate
 ```
 
-Check installed dependencies:
+### Train the model
 
-```bash
-uv pip check
-```
-
-## 18.3 Prepare the Dataset
-
-Place the downloaded file at:
-
-```text
-data/raw/weatherAUS.csv
-```
-
-## 18.4 Train the Model
+After placing `weatherAUS.csv` under `data/raw/`:
 
 ```bash
 python train.py
 ```
 
-## 18.5 Export ONNX
+**Caution:** `train.py` retrains the model and writes model artefacts and the processed Test export. Do not run it merely to start the API. The deployed baseline described here is the saved model with `best_iteration = 599`.
+
+### Export ONNX
+
+After training, or when deliberately reproducing the export for the current saved model:
 
 ```bash
 python export_onnx.py
 ```
 
-## 18.6 Evaluate the Model
+The export script slices the booster to the selected early-stopping iteration, converts it to ONNX, and verifies predictions on a deterministic sample containing missing values.
 
-```bash
-python test.py
-```
+## Run the API
 
-## 18.7 Run FastAPI
+After dependency synchronisation and model files are present:
 
 ```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
@@ -1331,215 +583,332 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Open:
 
+- Health: <http://127.0.0.1:8000/health>
+- Prediction: <http://127.0.0.1:8000/predict>
+- Interactive API documentation: <http://127.0.0.1:8000/docs>
+
+The `/predict` endpoint accepts `POST` requests with the JSON schema described above.
+
+## Tests and ONNX parity
+
+Run the complete API test module:
+
+```bash
+pytest -v tests/test_api.py
+```
+
+The verified test run completed with **21 passed**. Coverage includes:
+
+- Health endpoint and a real sample prediction.
+- Omitted fields, `null` categorical values, and cloud code `9`.
+- Numeric bounds, invalid stations, invalid wind directions, and unknown fields.
+- The minimum nine non-null input rule.
+- Sanitised internal error responses.
+- Numerical parity between XGBoost and ONNX for ordinary, missing-value, and sky-obscured requests.
+
+### Sparse values and ONNX parity
+
+One export-notebook comparison originally converted a sparse matrix with `.toarray()`. This makes implicit sparse entries zero, while XGBoost's missing-value path treats those entries as missing. That caused a misleading comparison (maximum probability difference `0.73401845`).
+
+The API conversion uses `sparse_to_dense_nan()` from `predict.py`, which preserves implicit sparse entries as `NaN`. A direct Validation comparison produced:
+
+| Comparison | Maximum absolute probability difference | Mean absolute difference |
+|---|---:|---:|
+| ONNX with zero-filled dense input | 0.73401845 | 0.19507566 |
+| ONNX with missing values preserved as NaN | 0.000000417 | 0.000000083 |
+
+The NaN-preserving comparison passed `np.allclose` at `rtol=1e-5`, `atol=1e-6`. The API parity tests protect this behaviour. The notebook files were not modified as part of this repair; the corrected behaviour is implemented in the shared inference path and tests.
+
+## Docker
+
+### API image
+
+The API image is defined by `Dockerfile`. It installs the pinned runtime requirements, copies the API and model artefacts, and sets the container's default user to `10001:10001` (`appuser`). The container does not need root privileges to read its application and model files.
+
+Build:
+
+```bash
+docker build --platform linux/amd64 --provenance=false \
+  -t rain-tomorrow-australia:api .
+```
+
+Run:
+
+```bash
+docker run -d --name rain-api -p 8000:8000 \
+  rain-tomorrow-australia:api
+```
+
+Check the container identity and endpoints:
+
+```bash
+docker exec rain-api id
+curl -i http://localhost:8000/health
+curl -i -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  --data-binary @examples/sample_request.json
+```
+
+The verified runtime identity is `uid=10001(appuser) gid=10001(appuser)`. The image was also tested on `linux/amd64`; `/health` and `/predict` returned HTTP 200.
+
+### Separate load-test image
+
+`Dockerfile.loadtest` builds an independent image containing `httpx==0.29.0`. This keeps test-only HTTP dependencies out of the production API image. The load-test image also runs as UID `10001`.
+
+```bash
+docker build --platform linux/amd64 --provenance=false \
+  -f Dockerfile.loadtest \
+  -t rain-tomorrow-australia:loadtest .
+
+docker run --rm --entrypoint python rain-tomorrow-australia:loadtest \
+  -c "import httpx, os; print(httpx.__version__); print(os.getuid())"
+```
+
+## Kubernetes and autoscaling
+
+The local Kubernetes deployment was tested on Kind:
+
+| Setting | Verified configuration |
+|---|---|
+| Kind cluster | `mlzoomcamp-2026` |
+| Kubernetes version | `v1.37.0` |
+| Deployment | `rain-tomorrow-api` |
+| Service | `rain-tomorrow-service` (`ClusterIP`, port 8000) |
+| API image | `rain-tomorrow-australia:api-nonroot` |
+| Replicas | Minimum 2, maximum 4 |
+| HPA metric | CPU utilisation, target 50% of CPU request |
+| Probes | Startup, readiness, and liveness on `/health` |
+| Pod security | UID/GID 10001, non-root, no privilege escalation, drop all capabilities |
+
+The deployment uses `imagePullPolicy: Never`; the local image must be loaded into Kind before applying the manifest.
+
+### Load test configuration
+
+The load generator is a separate Pod using the `rain-tomorrow-australia:loadtest` image. A ConfigMap provides `load_test.py` and `sample_request.json` to the Pod.
+
+Build and load the image:
+
+```bash
+docker build --platform linux/amd64 --provenance=false \
+  -f Dockerfile.loadtest \
+  -t rain-tomorrow-australia:loadtest .
+
+kind load docker-image rain-tomorrow-australia:loadtest \
+  --name mlzoomcamp-2026
+```
+
+Create or update the ConfigMap from the real repository paths:
+
+```bash
+kubectl create configmap rain-tomorrow-load-test \
+  --from-file=load_test.py=scripts/load_test.py \
+  --from-file=sample_request.json=examples/sample_request.json \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Run the load generator:
+
+```bash
+kubectl delete pod rain-tomorrow-load-generator --ignore-not-found
+kubectl apply -f k8s/load-generator.yaml
+kubectl wait --for=jsonpath='{.status.phase}'=Succeeded \
+  pod/rain-tomorrow-load-generator --timeout=180s
+kubectl logs rain-tomorrow-load-generator
+```
+
+### Verified Kind load-test result
+
+The following result was observed with **16 concurrent workers for 60 seconds**:
+
+| Metric | Result |
+|---|---:|
+| Total requests | 749 |
+| Successful requests | 749 |
+| Failed requests | 0 |
+| HTTP status | 749 × 200 |
+| Average latency | 1,277.68 ms |
+| P95 latency | 2,008.81 ms |
+
+During the test, HPA reported CPU utilisation at **158% against the 50% target** and scaled the API Deployment from 2 to 4 Pods. After load stopped, CPU utilisation fell to approximately 1–2%, and HPA scaled the Deployment back from 4 to 2 Pods. Both scale-out and scale-down were observed through Kubernetes `SuccessfulRescale` events.
+
+All four Pods were observed `Running` and `Ready` during scale-out. The two Pods remaining after scale-down were verified to run as UID `10001`.
+
+> These are measurements from a local, single-node Kind environment. They should not be interpreted as AWS or production capacity benchmarks.
+
+## AWS deployment
+
+The API is deployed as an Amazon ECS Express service in `eu-north-1`.
+
+| Setting | Verified value |
+|---|---|
+| ECS service | `rain-tomorrow-api` |
+| Cluster | `default` |
+| Service status | `ACTIVE` |
+| Active service revision | `9126547959944011265` |
+| Task definition | `default-rain-tomorrow-api:3` |
+| ECR repository | `rain-tomorrow-australia` |
+| Deployed image tag | `api-v2` |
+| Image architecture | `X86_64` |
+| CPU / memory | 256 CPU units / 1024 MiB |
+| Health check | `/health` |
+| Auto scaling | 1–2 tasks, average CPU target 60% |
+| Public endpoint | `https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws` |
+
+### Published image and rollback reference
+
+The `api-v2` image was pushed to ECR and verified with this digest:
+
 ```text
-http://127.0.0.1:8000/docs
+sha256:d9c0fdc47f5da8c1931113277647508752db35a67d02ddaef8d7afa5eb28f4fd
 ```
 
-## 18.8 Build and Run Docker
+The image was pulled back from ECR and its Docker configuration reported:
+
+```text
+USER=10001:10001
+```
+
+The previous `api-v1` tag and ECS task definition revision 2 were retained as the previous deployment reference. The current ECS service configuration reports `api-v2` on task definition revision 3.
+
+### AWS endpoint verification
+
+Verified on 2026-12-29:
+
+- `GET /health` returned HTTP 200.
+- `POST /predict` using `examples/sample_request.json` returned HTTP 200.
+- The returned sample prediction was `rain_probability = 0.20424509048461914`, `predicted_rain = No`, threshold `0.23`.
+
+Useful links:
+
+- [Live API health](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/health)
+- [Live Swagger UI](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/docs)
+- [Live OpenAPI schema](https://ra-1997201fde41446ea80e1516c2a40666.ecs.eu-north-1.on.aws/openapi.json)
+
+### Push a new image revision
+
+AWS credentials must be valid before running deployment commands. The ECR push script verifies the caller account against `EXPECTED_ACCOUNT_ID` (default configured for this project) and uses the ECR credential helper.
 
 ```bash
-docker build -t rain-tomorrow-australia:api .
+aws login
+
+IMAGE_TAG=api-v2 ./scripts/push_to_ecr.sh
+IMAGE_TAG=api-v2 ./scripts/deploy_aws.sh
 ```
 
-```bash
-docker run -d --name rain-tomorrow-api -p 8001:8000 rain-tomorrow-australia:api
-```
+For a later release, use a new immutable-in-practice release label such as `api-v3` in both commands rather than overwriting the retained `api-v1` reference. After deployment, verify the active ECS service revision and call `/health` and `/predict` before treating the release as complete.
 
-## 18.9 Deploy to kind
+The scripts are:
 
-```bash
-kind load docker-image rain-tomorrow-australia:api --name mlzoomcamp-2026
-```
+- `scripts/push_to_ecr.sh` — builds the API Docker image, validates AWS identity and ECR access, tags, pushes, and verifies the image.
+- `scripts/deploy_aws.sh` — updates the existing ECS Express service to the requested image tag and reports deployment monitoring information.
 
-```bash
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
-kubectl apply -f k8s/hpa.yaml
-```
-
-Verify the rollout:
-
-```bash
-kubectl rollout status deployment/rain-tomorrow-api
-```
-
-Inspect the resources:
-
-```bash
-kubectl get deployments
-kubectl get pods -l app=rain-tomorrow-api
-kubectl get services
-kubectl get hpa
-```
-
-## 19.10 Publish and Deploy to AWS
-
-After configuring the AWS CLI profile, ECR Credential Helper, ECR repository, and the two ECS IAM roles, publish the image and update the existing ECS Express service:
-
-```bash
-export AWS_REGION="eu-north-1"
-bash scripts/push_to_ecr.sh
-IMAGE_TAG="api-v1" bash scripts/deploy_aws.sh
-```
-
-The deployment script updates an existing ECS Express service; it does not create IAM roles or the service from scratch. See [AWS Deployment](#17-aws-deployment) for the first-deployment command, settings, endpoint, and verification details.
-
----
-
-# 20. Repository Structure
+## Repository structure
 
 ```text
 rain-tomorrow-australia/
-|
-|-- app/
-|   |-- __init__.py
-|   `-- main.py
-|
-|-- examples/
-|   `-- sample_request.json
-|
-|-- data/
-|   |-- raw/
-|   `-- processed/
-|
-|-- k8s/
-|   |-- deployment.yaml
-|   |-- service.yaml
-|   |-- hpa.yaml
-|   `-- load-generator.yaml
-|
-|-- models/
-|   |-- metadata.json
-|   |-- model.bin
-|   |-- model.ubj
-|   |-- model.onnx
-|   `-- preprocessor.joblib
-|
-|-- notebooks/
-|   |-- 02_target_analysis.ipynb
-|   `-- 03_temporal_split.ipynb
-|
-|-- reports/
-|   `-- figures/
-|       |-- rain_rate_by_month.png
-|       `-- rain_rate_by_season.png
-|
-|-- scripts/
-|   |-- load_test.py
-|   |-- push_to_ecr.sh
-|   `-- deploy_aws.sh
-|
-|-- train.py
-|-- test.py
-|-- predict.py
-|-- predict_api.py
-|-- export_onnx.py
-|-- Dockerfile
-|-- .dockerignore
-|-- .gitignore
-|-- .python-version
-|-- pyproject.toml
-|-- requirements.txt
-|-- uv.lock
-`-- README.md
+├── app/
+│   └── main.py                       # FastAPI app, request validation, ONNX inference
+├── data/
+│   ├── raw/                           # Local WeatherAUS.csv (not tracked)
+│   └── processed/                     # Local generated data (not tracked)
+├── examples/
+│   └── sample_request.json            # Valid 20-field API request
+├── k8s/
+│   ├── deployment.yaml                # API Deployment and probes
+│   ├── service.yaml                   # ClusterIP Service
+│   ├── hpa.yaml                       # CPU-based autoscaling
+│   └── load-generator.yaml             # Load-test Pod
+├── models/
+│   ├── metadata.json                  # Model metadata and validation record
+│   ├── model.bin                      # Joblib model bundle
+│   ├── model.onnx                     # ONNX inference model
+│   ├── model.ubj                      # XGBoost model export
+│   └── preprocessor.joblib            # Fitted preprocessing pipeline
+├── notebooks/
+│   ├── 02_target_analysis.ipynb
+│   └── 03_temporal_split.ipynb
+├── reports/
+│   └── validation_analysis/           # Generated EDA and importance reports
+├── scripts/
+│   ├── deploy_aws.sh                  # ECS Express update
+│   ├── load_test.py                   # Async HTTP load test
+│   ├── push_to_ecr.sh                 # ECR build and push
+│   └── validation_analysis.py         # Train EDA + Validation importance
+├── tests/
+│   └── test_api.py                    # API and ONNX parity tests
+├── Dockerfile                         # Non-root API image
+├── Dockerfile.loadtest                # Separate HTTPX load-test image
+├── export_onnx.py                     # XGBoost-to-ONNX conversion and verification
+├── predict.py                         # Shared feature preparation and inference helpers
+├── train.py                           # Training and temporal split pipeline
+├── pyproject.toml                     # Project and dependency-group definition
+├── requirements.txt                   # Pinned API runtime export
+└── uv.lock                            # Locked dependency graph
 ```
 
-Raw datasets, local processed CSV files, temporary prediction outputs, virtual environments, and Python cache files are intentionally excluded from version control.
+The existing notebooks were left unchanged. EDA and Validation permutation importance are reproducible through `scripts/validation_analysis.py`.
+
+## Evidence and screenshot checklist
+
+The following screenshots are useful for a capstone submission. Capture the real terminal or AWS console state after running the corresponding command; do not fabricate or edit metrics.
+
+<details>
+<summary>Local API and Docker evidence</summary>
+
+- [ ] `docker image inspect ... --format 'User={{.Config.User}} OS={{.Os}} Architecture={{.Architecture}}'` showing UID 10001 and `linux/amd64`.
+- [ ] `docker exec <container> id` showing `uid=10001(appuser)`.
+- [ ] Docker `/health` and `/predict` returning HTTP 200.
+- [ ] `pytest -v tests/test_api.py` showing 21 passing tests.
+- [ ] ONNX parity test output showing the XGBoost and ONNX probabilities match within tolerance.
+
+</details>
+
+<details>
+<summary>Kind and HPA evidence</summary>
+
+- [ ] `kubectl get nodes -o wide` showing the Kind node Ready.
+- [ ] `kubectl get pods -l app=rain-tomorrow-api -o wide` showing API Pods Ready.
+- [ ] `kubectl exec <api-pod> -- id` showing UID 10001.
+- [ ] Load-generator logs showing 749 successful requests and zero failures.
+- [ ] `kubectl get hpa rain-tomorrow-api-hpa` during load showing scale-out to 4 replicas and CPU above target.
+- [ ] `kubectl describe hpa rain-tomorrow-api-hpa` showing successful scale-out events.
+- [ ] A later HPA screenshot showing scale-down to 2 replicas after the load ends.
+
+</details>
+
+<details>
+<summary>AWS evidence</summary>
+
+- [ ] ECR image list showing `api-v1` and `api-v2` tags.
+- [ ] ECR `api-v2` digest matching `d9c0fdc47f5da8c1931113277647508752db35a67d02ddaef8d7afa5eb28f4fd`.
+- [ ] ECS Express service showing `ACTIVE`, task definition revision 3, and image tag `api-v2`.
+- [ ] ECS scaling configuration showing 1–2 tasks and CPU target 60%.
+- [ ] Public `/health` endpoint returning HTTP 200.
+- [ ] Public `/predict` endpoint returning HTTP 200 and the sample response.
+
+</details>
+
+**Security when capturing evidence:** never include AWS access keys, secret keys, session tokens, passwords, private environment files, or credential-helper contents in screenshots or commits. Account identifiers and public service endpoints should only be shown where the submission requires them.
+
+## Limitations
+
+- The API accepts engineered day-D and day-D−1 fields. It does not calculate lag features from a raw weather history request.
+- Predictions are limited to the 49 Australian station categories represented in the fitted model.
+- Historical class imbalance means accuracy alone can be misleading; false alarms and missed rain must be considered together.
+- The reported Test metrics come from one chronological holdout and do not guarantee future operational performance.
+- The Linux retraining discrepancy has not been causally explained.
+- The cyclic day-of-year result is exploratory and is not part of the deployed baseline.
+- Local Kind throughput and latency are environment-specific and should not be treated as AWS performance measurements.
+- This API is a project demonstration and is not an official forecast or emergency alert system.
 
 ---
 
-# 21. Limitations and Future Work
+## Maintainer notes
 
-## Current Limitations
+- Keep `pyproject.toml` as the source of dependency declarations and `uv.lock` as the locked resolution.
+- Regenerate the API `requirements.txt` from the `service` group when runtime dependencies change.
+- Keep HTTP load-test dependencies in `Dockerfile.loadtest`, not the production API image.
+- Preserve the temporal split, purge dates, day-D/day-D−1 feature logic, saved model artifacts, and Validation-selected threshold unless a deliberate, fully evaluated model revision is made.
+- Re-run the API tests and local container checks after changes to validation, feature preparation, preprocessing, or ONNX export.
 
-- Evaluation uses a chronological holdout from the same dataset rather than an independent external weather dataset.
-- Weather station measurement availability varies over time and by location.
-- The selected threshold prioritizes Recall and produces false positive predictions.
-- The API expects engineered current-day and previous-day features; it does not construct D/D-1 fields from raw weather observations.
-- Kubernetes deployment and HPA scaling were tested locally using kind; the cloud deployment uses AWS ECS Express Mode.
-- ECS target tracking and CloudWatch alarms were configured, but scale-out from one to two ECS tasks was not observed during the recorded AWS test.
-- Load-test measurements are environment-specific and should not be generalized to production traffic or other compute environments.
-
-## Potential Improvements
-
-- Implement automated weather data ingestion and a feature service that constructs and validates D and D-1 measurements.
-- Evaluate model performance by weather station and season.
-- Explore more extensive time-based cross-validation.
-- Perform additional probability calibration analysis.
-- Add CI tests for feature preparation, preprocessing, API schemas, and ONNX equivalence.
-- Add production monitoring and structured logging.
-- Add authentication and request rate limiting.
-- Verify ECS task scale-out under a sustained, controlled load in a future test.
-
----
-
-# 22. Technology Stack
-
-| Category | Technologies |
-|---|---|
-| Programming | Python 3.13 |
-| Data processing | NumPy, Pandas, SciPy |
-| Machine learning | Scikit-learn, XGBoost |
-| Model conversion | ONNXMLTools, ONNX |
-| Inference | ONNX Runtime |
-| Serialization | Joblib |
-| API | FastAPI, Pydantic, Uvicorn |
-| HTTP testing | HTTPX |
-| Containerization | Docker |
-| Orchestration | Kubernetes |
-| Local Kubernetes | kind |
-| Container registry | Amazon ECR |
-| Cloud deployment | Amazon ECS Express Mode |
-| Load balancing | Application Load Balancer (managed by ECS Express Mode) |
-| Monitoring and scaling | Amazon CloudWatch, Application Auto Scaling |
-| Cloud identity | AWS IAM |
-| Package management | uv |
-| Version control | Git and GitHub |
-| Exploration | Jupyter Notebooks |
-
----
-
-# 23. References
-
-- [Machine Learning Zoomcamp](https://github.com/DataTalksClub/machine-learning-zoomcamp)
-- [ML Zoomcamp Project Requirements](https://datatalks.club/docs/courses/ml-zoomcamp/project/)
-- [ML Zoomcamp Project FAQ](https://datatalks.club/courses/ml-zoomcamp/faq/projects)
-- [WeatherAUS Kaggle Dataset](https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package)
-- [XGBoost Documentation](https://xgboost.readthedocs.io/)
-- [ONNX Documentation](https://onnx.ai/)
-- [ONNX Runtime Documentation](https://onnxruntime.ai/docs/)
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [Docker Documentation](https://docs.docker.com/)
-- [Kubernetes Documentation](https://kubernetes.io/docs/)
-- [kind Documentation](https://kind.sigs.k8s.io/)
-- [Amazon ECS Express Mode — Create service](https://docs.aws.amazon.com/cli/latest/reference/ecs/create-express-gateway-service.html)
-- [Amazon ECS Express Mode — Update service](https://docs.aws.amazon.com/cli/latest/reference/ecs/update-express-gateway-service.html)
-- [Amazon Elastic Container Registry](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html)
-- [Amazon CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html)
-
-# 24. ML Zoomcamp Capstone Alignment
-
-The project has been organized around the publicly documented ML Zoomcamp project expectations. The live course submission page may include cohort-specific instructions or a more detailed scoring rubric; those should be checked before submission.
-
-| Common project criterion | Evidence in this project |
-|---|---|
-| Problem definition and motivation | Binary prediction of `RainTomorrow`, with an explicit prediction-time constraint and an operational discussion of false negatives vs. false positives. |
-| Data selection and preparation | Public WeatherAUS dataset, data-quality checks, EDA, chronological partitions, boundary purging, and location-aware D-1 feature engineering. |
-| Model development and selection | Five model families compared; XGBoost selected using Validation metrics and a Validation-selected decision threshold. |
-| Independent final evaluation | A separate chronological Test period, classification metrics, confusion matrix, and majority-class accuracy comparison. |
-| Model deployment | FastAPI service, Docker image, local kind deployment, and a public AWS ECS Express Mode deployment. |
-| Reproducibility and documentation | Training/evaluation scripts, model artifacts, dependency files, request sample, Kubernetes manifests, ECR push script, ECS deployment script, and this README. |
-
-The project also documents important limitations: the service expects pre-engineered inputs, and ECS target-tracking scale-out was configured but not observed in the recorded AWS test. These are stated explicitly rather than presented as completed demonstrations.
-
-For the current public project expectations and submission guidance, see the [ML Zoomcamp Project Requirements](https://datatalksclub.github.io/docs/courses/ml-zoomcamp/project/) and [Projects FAQ](https://datatalks.club/courses/ml-zoomcamp/faq/projects).
-
----
-
-<div align="center">
-
-**Rain Tomorrow Prediction — Australia**
-
-*From historical weather observations to locally autoscaled and cloud-deployed machine learning services.*
-
-</div>
+[Back to top](#rain-tomorrow-australia--ml-prediction-api)

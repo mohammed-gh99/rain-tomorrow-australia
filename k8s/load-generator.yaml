@@ -7,8 +7,16 @@ spec:
 
   containers:
     - name: load-generator
-      image: rain-tomorrow-australia:api
+      image: rain-tomorrow-australia:loadtest
       imagePullPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
 
       command:
         - python

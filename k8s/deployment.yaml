@@ -19,8 +19,16 @@ spec:
     spec:
       containers:
         - name: rain-tomorrow-api
-          image: rain-tomorrow-australia:api
+          image: rain-tomorrow-australia:api-nonroot
           imagePullPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
 
           ports:
             - name: http
