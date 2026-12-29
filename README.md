@@ -852,6 +852,43 @@ The existing notebooks were left unchanged. EDA and Validation permutation impor
 
 The following screenshots are useful for a capstone submission. Capture the real terminal or AWS console state after running the corresponding command; do not fabricate or edit metrics.
 
+
+### Captured evidence gallery
+
+The following screenshots document the actual local Kubernetes tests and AWS deployment checks.
+
+<details>
+<summary>Kind cluster and load test</summary>
+
+![Kind cluster, API Pods, and non-root identity](docs/screenshots/kind-cluster-nonroot.png)
+
+![Kind load-test results](docs/screenshots/kind-load-test.png)
+
+</details>
+
+<details>
+<summary>Horizontal Pod Autoscaler</summary>
+
+![HPA scale-out to four replicas](docs/screenshots/hpa-scale-out.png)
+
+![HPA scale-down to two replicas](docs/screenshots/hpa-scale-down.png)
+
+![HPA scaling events](docs/screenshots/hpa-scaling-events.png)
+
+</details>
+
+<details>
+<summary>AWS ECR and ECS deployment</summary>
+
+![ECR published image tags](docs/screenshots/aws-ecr-images.png)
+
+![ECS Express service using api-v2](docs/screenshots/aws-ecs-api-v2.png)
+
+![Public AWS health and prediction endpoints](docs/screenshots/aws-public-api.png)
+
+</details>
+
+
 <details>
 <summary>Local API and Docker evidence</summary>
 
